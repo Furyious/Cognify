@@ -20,7 +20,7 @@ if (registry.length !== 72 || new Set(registry.map(x => x.pid)).size !== 72) {
 }
 
 function canonicalize(value) {
-  if (typeof value === "string") return value.replace(/\\bp(\\d+)-\\d+/g, "p$1-UID");
+  if (typeof value === "string") return value.replace(/\bp(\d+)-\d+/g, "p$1-UID");
   if (Array.isArray(value)) return value.map(canonicalize);
   if (value && typeof value === "object") {
     const out = Object.keys(value).filter(key => key !== "uid" && key !== "difficulty").sort()
@@ -49,7 +49,7 @@ if (Array.isArray(shuffledProbe.options) && Number.isInteger(shuffledProbe.answe
   shuffledProbe.answer = shuffledProbe.options.length - 1 - shuffledProbe.answer;
 }
 function replaceTemporaryIds(value) {
-  if (typeof value === "string") return value.replace(/\\bp(\\d+)-\\d+/g, "p$1-987654321");
+  if (typeof value === "string") return value.replace(/\bp(\d+)-\d+/g, "p$1-987654321");
   if (Array.isArray(value)) return value.map(replaceTemporaryIds);
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceTemporaryIds(item)]));
