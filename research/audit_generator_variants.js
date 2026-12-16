@@ -41,6 +41,26 @@ function canonicalize(value) {
   return value;
 }
 
+// Guard against the two fingerprinting failure modes: option shuffle and temporary SVG IDs.
+const fingerprintProbe = engine.generateById(1, 0.25);
+const shuffledProbe = structuredClone(fingerprintProbe);
+if (Array.isArray(shuffledProbe.options) && Number.isInteger(shuffledProbe.answer)) {
+  shuffledProbe.options = shuffledProbe.options.slice().reverse();
+  shuffledProbe.answer = shuffledProbe.options.length - 1 - shuffledProbe.answer;
+}
+function replaceTemporaryIds(value) {
+  if (typeof value === "string") return value.replace(/\\bp(\\d+)-\\d+/g, "p$1-987654321");
+  if (Array.isArray(value)) return value.map(replaceTemporaryIds);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceTemporaryIds(item)]));
+  }
+  return value;
+}
+const idChangedProbe = replaceTemporaryIds(shuffledProbe);
+if (JSON.stringify(canonicalize(fingerprintProbe)) !== JSON.stringify(canonicalize(idChangedProbe))) {
+  throw new Error("Fingerprint normalization failed for shuffled options or temporary SVG IDs.");
+}
+
 const samplesPerLevel = 60;
 const levels = [0.25, 0.75];
 const report = registry.map(meta => {
