@@ -51,11 +51,16 @@ Requirements: Python 3.10+, numpy, pandas, scipy.
 
 ```bash
 python -m pip install numpy pandas scipy
-python research/calibrate_2pl.py opted-in-responses.csv --output-prefix build/cognify-pilot
+python research/calibrate_2pl.py opted-in-responses.csv --output-prefix build/cognify-exact --group-by variant
+python research/calibrate_2pl.py opted-in-responses.csv --output-prefix build/cognify-family-exploratory --group-by family
 ```
 
-The script:
-- Produces descriptive paradigm-family summaries separately from exact-variant calibration diagnostics.
+The script has two analysis modes:
+
+- `--group-by variant` (default): strict exact-generated-variant analysis. This is the only mode that can produce candidate variant parameters, and it may leave most variants under-sampled.
+- `--group-by family`: exploratory family-level analysis that pools generated variants only to test whether a paradigm family shows a usable response pattern. It is explicitly labelled `exploratory_family_only_not_production`; its estimates must never be loaded into the live scoring engine.
+
+The script also produces descriptive paradigm-family summaries separately from exact-variant diagnostics.
 - Fits a 2-parameter logistic model using marginal maximum likelihood with EM and a standard-normal ability prior.
 - Keeps exact generated variants separate.
 - Requires at least 200 responses per variant and at least 20 correct and 20 incorrect responses.
@@ -63,7 +68,7 @@ The script:
 - Exports a diagnostics CSV and parameter JSON.
 - Marks non-converged fits for review rather than treating them as approved parameters.
 
-The 200-response threshold is a conservative pilot gate, not proof of adequate calibration. More observations may be needed, especially for stable discrimination estimates. The fitted parameters must be independently reviewed, replicated, and tested for local dependence, differential item functioning, generator-version effects, and parameter drift before use in scoring.
+The 200-response threshold is a conservative pilot gate, not proof of adequate calibration. Family-level fits are exploratory only because different generated variants may have different difficulty; do not use those parameters for production scoring. More observations may be needed, especially for stable discrimination estimates. The fitted parameters must be independently reviewed, replicated, and tested for local dependence, differential item functioning, generator-version effects, and parameter drift before use in scoring.
 
 ## What this does not establish
 
