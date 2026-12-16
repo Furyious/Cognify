@@ -2921,6 +2921,13 @@
       },
 
       startTest(drillDomain = null) {
+        clearInterval(this.timer);
+        clearTimeout(this.flashTimeout);
+        this.timer = null;
+        this.flashTimeout = null;
+        this.audioPlaying = false;
+        this.corsiPlaying = false;
+        this.lastBlur = 0;
         this.getAudioContext();
         this.playTone(440, 0.08, 'triangle', 0.06);
         setTimeout(() => this.playTone(660, 0.11, 'triangle', 0.06), 80);
