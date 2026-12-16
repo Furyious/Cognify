@@ -2678,6 +2678,8 @@
         document.addEventListener('contextmenu', e => { if (this.active) e.preventDefault(); });
         document.addEventListener('keydown', e => {
           if (!this.active || !this.current || this.itemSubmitted) return;
+          const target = e.target;
+          if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
           if (['1','2','3','4'].includes(e.key) && this.current.options) {
             const idx = Number(e.key) - 1;
             if (idx < this.current.options.length) {
@@ -2688,6 +2690,7 @@
             }
           }
           if (e.key === 'Enter' && this.selected !== null) {
+            e.preventDefault();
             this.submitCurrentItem();
           }
         });
