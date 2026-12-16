@@ -104,7 +104,7 @@
               72-Paradigm Adaptive Assessment
             </div>
             <span class="text-[11px] font-mono text-slate-400 bg-slate-950/90 border border-slate-800 px-2.5 py-1 rounded-full">
-              Mean 100 • SD 15
+              Experimental score • not normed
             </span>
           </div>
 
@@ -247,7 +247,7 @@
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
               Psychometric Leaderboard
             </h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">Ranked by Conservative Bound (IQ − 0.5×SEM) across Quick & Full runs</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Ranked by experimental score estimate across Quick & Full runs</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button data-home-lb="all" onclick="app.setHomeLeaderboardFilter('all')" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-indigo-600/20 border-indigo-500 text-white transition">All</button>
@@ -377,17 +377,17 @@
     <section id="view-results" class="hidden space-y-5">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 text-center shadow-xl">
         <div class="flex flex-wrap items-center justify-center gap-2">
-          <span id="integrity-badge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">✓ Verified</span>
-          <span id="ci-badge" class="inline-block px-3 py-1 rounded-full text-xs font-mono font-semibold bg-indigo-500/10 border border-indigo-500/30 text-indigo-300">95% CI: 94 – 106 IQ</span>
+          <span id="integrity-badge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">✓ No focus-loss flags</span>
+          <span id="ci-badge" class="inline-block px-3 py-1 rounded-full text-xs font-mono font-semibold bg-indigo-500/10 border border-indigo-500/30 text-indigo-300">Experimental score • not normed</span>
         </div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-cyan-400 mt-3">Speed-Calibrated IQ Score</p>
+        <p class="text-xs font-semibold uppercase tracking-widest text-cyan-400 mt-3">Experimental Reasoning Score</p>
         <div id="result-iq" class="text-5xl sm:text-6xl font-black text-white my-1">100</div>
         <p id="result-classification" class="text-sm text-slate-300 mb-3"></p>
         <div id="speed-weighting-summary" class="max-w-xl mx-auto mb-5 px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 flex flex-wrap items-center justify-center gap-x-4 gap-y-1"></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
-            <div class="text-[11px] font-semibold uppercase text-slate-400 text-left mb-2">Population Bell Curve (Mean 100, SD 15)</div>
+            <div class="text-[11px] font-semibold uppercase text-slate-400 text-left mb-2">Illustrative score scale (not normed)</div>
             <svg viewBox="0 0 300 110" class="w-full h-28 overflow-visible">
               <path d="M 10 95 C 60 95, 95 15, 150 15 C 205 15, 240 95, 290 95" fill="none" stroke="#38bdf8" stroke-width="2.5" />
               <path d="M 10 95 C 60 95, 95 15, 150 15 C 205 15, 240 95, 290 95 Z" fill="rgba(56,189,248,0.14)" />
@@ -452,11 +452,11 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-bold text-white">Psychometric Leaderboard</h2>
-            <p id="leaderboard-mode-subtitle" class="text-xs text-slate-400">Ranked by Conservative Bound (IQ − 0.5×SEM) for Cross-Length Fairness</p>
+            <p id="leaderboard-mode-subtitle" class="text-xs text-slate-400">Ranked by experimental score estimate for cross-length comparison</p>
           </div>
           <div class="flex gap-2">
             <button id="filter-verified-btn" onclick="app.toggleVerifiedFilter()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
-              Verified Only: OFF
+              No Flags Only: OFF
             </button>
             <button onclick="app.goHome()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 text-white">
               Home
@@ -3275,7 +3275,7 @@
 
         const fastCount = this.history.filter(h => h.fast).length;
         const timeoutCount = this.history.filter(h => h.timedOut).length;
-        const verified = !this.drillDomain && this.tabSwitches === 0 && fastCount < 3;
+        const verified = !this.drillDomain && this.tabSwitches === 0;
         const penalty = verified ? 0 : 0.35 * Math.min(3, this.tabSwitches + (fastCount >= 3 ? 1 : 0));
 
         const rawTheta = this.history.reduce((acc, h) => acc + h.baseStep, 0);
@@ -3313,22 +3313,22 @@
           badge.className = verified
             ? 'inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
             : 'inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 border border-amber-500/30 text-amber-400';
-          badge.textContent = verified ? `✓ Verified (${this.sessionId})` : `⚠ Flagged (${this.tabSwitches} tabs, ${fastCount} fast)`;
+          badge.textContent = verified ? `✓ No focus-loss flags (${this.sessionId})` : `⚠ Focus-loss flags (${this.tabSwitches} tabs)`;
         }
 
         const ciBadge = document.getElementById('ci-badge');
-        if (ciBadge) ciBadge.textContent = `95% CI: ${ciLow} – ${ciHigh} IQ (±${sem})`;
+        if (ciBadge) ciBadge.textContent = 'Experimental score • not normed';
 
         document.getElementById('result-iq').textContent = iq;
-        const tier = iq >= 130 ? 'Very Superior' : iq >= 120 ? 'Superior' : iq >= 110 ? 'High Average' : iq < 90 ? 'Low Average' : 'Average';
-        document.getElementById('result-classification').textContent = `${tier} • ${pct}th Percentile • ${this.history.length} Items`;
+        const tier = 'Experimental range';
+        document.getElementById('result-classification').textContent = `Experimental index • ${this.history.length} Items`;
 
         const speedSign = speedIqDelta >= 0 ? `+${speedIqDelta}` : `${speedIqDelta}`;
         const speedColor = speedIqDelta > 0 ? 'text-emerald-400' : speedIqDelta < 0 ? 'text-rose-400' : 'text-slate-300';
         document.getElementById('speed-weighting-summary').innerHTML = `
-          <span>Accuracy Baseline: <strong class="text-white">${baseIq} IQ</strong></span>
+          <span>Unweighted Baseline: <strong class="text-white">${baseIq}</strong></span>
           <span>•</span>
-          <span>Speed Impact: <strong class="${speedColor}">${speedSign} IQ</strong> (${avgMult}×)</span>
+          <span>Speed Adjustment: <strong class="${speedColor}">${speedSign}</strong> (${avgMult}×)</span>
           <span>•</span>
           <span>Avg Pace: <strong class="text-cyan-300">${avgSec}s/item</strong></span>
           ${timeoutCount ? `<span>•</span><span class="text-rose-400 font-semibold">${timeoutCount} Timed Out</span>` : ''}
@@ -3434,7 +3434,7 @@
               avg_sec: Number(avgSec),
               avg_speed_mult: Number(avgMult),
               total_items: this.history.length,
-              status: verified ? 'Verified' : 'Flagged',
+              status: verified ? 'No focus-loss flags' : 'Flagged',
               date: new Date().toLocaleDateString()
             });
             localStorage.setItem('cm_54_scores', JSON.stringify(scores.slice(0, 50)));
@@ -3455,7 +3455,7 @@
         if (!this.lastCert) return;
         const c = this.lastCert;
         const sDelta = c.speedIqDelta >= 0 ? `+${c.speedIqDelta}` : `${c.speedIqDelta}`;
-        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} IQ (95% CI: ${c.ciLow}-${c.ciHigh}, ${c.pct}th pct) | Speed Impact: ${sDelta} IQ (${c.avgSec}s/item) | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'Verified' : 'Flagged'}`;
+        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (95% CI: ${c.ciLow}-${c.ciHigh}, ${c.pct}th pct) | Speed Impact: ${sDelta} IQ (${c.avgSec}s/item) | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).catch(() => {});
         }
@@ -3507,18 +3507,18 @@
 
         ctx.fillStyle = '#34d399';
         ctx.font = 'bold 16px Inter, sans-serif';
-        ctx.fillText(`${c.tier} • ${c.pct}th Percentile • 95% CI: ${c.ciLow}–${c.ciHigh}`, 84, 315);
+        ctx.fillText(`${c.tier} • Experimental, non-standardized result`, 84, 315);
 
         const sDelta = c.speedIqDelta >= 0 ? `+${c.speedIqDelta}` : `${c.speedIqDelta}`;
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '14px Inter, sans-serif';
-        ctx.fillText(`Accuracy Baseline: ${c.baseIq} IQ (${c.acc}%)`, 470, 232);
-        ctx.fillText(`Speed Weighting: ${sDelta} IQ (${c.avgMult}× • ${c.avgSec}s/item)`, 470, 264);
-        ctx.fillText(`Integrity Status: ${c.verified ? 'VERIFIED PROCTORED RUN' : 'FLAGGED TELEMETRY'}`, 470, 296);
+        ctx.fillText(`Unweighted Baseline: ${c.baseIq} (${c.acc}% accuracy)`, 470, 232);
+        ctx.fillText(`Speed Adjustment: ${sDelta} (${c.avgMult}× • ${c.avgSec}s/item)`, 470, 264);
+        ctx.fillText(`Integrity Status: ${c.verified ? 'NO FOCUS-LOSS FLAGS' : 'FLAGGED TELEMETRY'}`, 470, 296);
 
         ctx.fillStyle = '#64748b';
         ctx.font = '12px Inter, sans-serif';
-        ctx.fillText(`Standardized Wechsler Distribution (Mean = 100, SD = 15) • Issued ${new Date().toLocaleDateString()}`, 54, 482);
+        ctx.fillText(`Experimental, non-standardized reasoning score • Issued ${new Date().toLocaleDateString()}`, 54, 482);
 
         const link = document.createElement('a');
         link.download = `CogniMetric-${c.name.replace(/\s+/g, '_')}-${c.iq}IQ.png`;
@@ -3529,7 +3529,7 @@
       toggleVerifiedFilter() {
         this.verifiedOnly = !this.verifiedOnly;
         const btn = document.getElementById('filter-verified-btn');
-        if (btn) btn.textContent = `Verified Only: ${this.verifiedOnly ? 'ON' : 'OFF'}`;
+        if (btn) btn.textContent = `No Flags Only: ${this.verifiedOnly ? 'ON' : 'OFF'}`;
         this.showLeaderboard();
       },
 
@@ -3552,7 +3552,7 @@
           scores = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
         } catch (e) {}
 
-        if (this.verifiedOnly) scores = scores.filter(s => s.status === 'Verified');
+        if (this.verifiedOnly) scores = scores.filter(s => s.status === 'No focus-loss flags' || s.status === 'Verified');
         if (this.lbLengthFilter !== 'all') {
           scores = scores.filter(s => Number(s.total_items || 16) === Number(this.lbLengthFilter));
         }
