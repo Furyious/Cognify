@@ -20,16 +20,23 @@ if (registry.length !== 72 || new Set(registry.map(x => x.pid)).size !== 72) {
 }
 
 function canonicalize(value) {
+  if (typeof value === "string") return value.replace(/\\bp(\\d+)-\\d+/g, "p$1-UID");
   if (Array.isArray(value)) return value.map(canonicalize);
   if (value && typeof value === "object") {
-    return Object.keys(value).filter(key => key !== "uid" && key !== "difficulty").sort()
-      .reduce((out, key) => {
-        const normalized = canonicalize(value[key]);
-        out[key] = key === "options" && Array.isArray(normalized)
-          ? normalized.slice().sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
-          : normalized;
-        return out;
+    const out = Object.keys(value).filter(key => key !== "uid" && key !== "difficulty").sort()
+      .reduce((result, key) => {
+        result[key] = canonicalize(value[key]);
+        return result;
       }, {});
+    if (Array.isArray(value.options) && Number.isInteger(value.answer) &&
+        value.answer >= 0 && value.answer < value.options.length) {
+      const normalizedOptions = value.options.map(canonicalize);
+      out.options = normalizedOptions.slice().sort((a, b) =>
+        JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      const correctOption = JSON.stringify(normalizedOptions[value.answer]);
+      out.answer = out.options.findIndex(option => JSON.stringify(option) === correctOption);
+    }
+    return out;
   }
   return value;
 }
