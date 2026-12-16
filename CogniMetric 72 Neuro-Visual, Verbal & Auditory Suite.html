@@ -3236,7 +3236,6 @@
           flagged: this.flagged,
           sec: Math.max(1, Math.round(secUsed)),
           budgetSec: this.itemBudgetSec,
-          speedMultiplier,
           baseStep,
           weightedStep,
           fast: !timedOut && ms < 650
@@ -3260,12 +3259,9 @@
         const rawTheta = this.history.reduce((acc, h) => acc + h.baseStep, 0);
         const adjTheta = Math.max(-2.4, Math.min(2.8, rawTheta));
         const iq = Math.round(100 + adjTheta * 15);
-        const baseIq = iq;
-        const speedIqDelta = 0;
         const z = (iq - 100) / 15;
         const elapsed = Math.max(1, Math.round((Date.now() - this.startTime) / 1000));
         const avgSec = (this.history.reduce((a, b) => a + b.sec, 0) / Math.max(1, this.history.length)).toFixed(1);
-        const avgMult = (this.history.reduce((a, b) => a + b.speedMultiplier, 0) / Math.max(1, this.history.length)).toFixed(2);
 
         const domScores = Paradigm54Engine.DOMAINS.map(d => {
           const items = this.history.filter(h => h.q.domain === d.id);
@@ -3297,8 +3293,6 @@
         const tier = 'Experimental range';
         document.getElementById('result-classification').textContent = `Experimental index • ${this.history.length} Items`;
 
-        const speedSign = speedIqDelta >= 0 ? `+${speedIqDelta}` : `${speedIqDelta}`;
-        const speedColor = speedIqDelta > 0 ? 'text-emerald-400' : speedIqDelta < 0 ? 'text-rose-400' : 'text-slate-300';
         document.getElementById('speed-weighting-summary').innerHTML = `
           <span>Response Pace: <strong class="text-cyan-300">${avgSec}s/item</strong></span>
           <span>•</span>
@@ -3358,7 +3352,7 @@
             : (h.q.options && h.q.options[h.q.answer] ? h.q.options[h.q.answer].label : '—');
           return `<div class="bg-slate-950 border ${h.ok ? 'border-emerald-500/30' : 'border-rose-500/30'} rounded-xl p-3.5 space-y-2 text-xs">
             <div class="flex flex-wrap justify-between gap-2 font-bold">
-              <span class="${h.ok ? 'text-emerald-400' : 'text-rose-400'}">#${i + 1} ${h.ok ? 'Correct' : h.timedOut ? 'Timed Out' : 'Missed'} • ${h.sec}s / ${h.budgetSec}s (${h.speedMultiplier.toFixed(2)}×)${h.flagged ? ' • ⚑' : ''}</span>
+              <span class="${h.ok ? 'text-emerald-400' : 'text-rose-400'}">#${i + 1} ${h.ok ? 'Correct' : h.timedOut ? 'Timed Out' : 'Missed'} • ${h.sec}s / ${h.budgetSec}s${h.flagged ? ' • ⚑' : ''}</span>
               <span class="text-slate-400">${h.q.domain} • #${h.q.pid} ${h.q.name}</span>
             </div>
             <p class="text-white font-medium">${h.q.prompt}</p>
@@ -3375,15 +3369,12 @@
         this.lastCert = {
           name,
           iq,
-          baseIq,
-          speedIqDelta,
           tier,
           verified,
           id: this.sessionId.toUpperCase(),
           items: this.history.length,
           acc: accTotal,
           avgSec,
-          avgMult
         };
 
         if (!this.drillDomain) {
@@ -3393,12 +3384,9 @@
               id: this.sessionId,
               name,
               iq_score: iq,
-              base_iq: baseIq,
-              speed_delta: speedIqDelta,
               accuracy: accTotal,
               duration_sec: elapsed,
               avg_sec: Number(avgSec),
-              avg_speed_mult: Number(avgMult),
               total_items: this.history.length,
               status: verified ? 'No focus-loss flags' : 'Flagged',
               date: new Date().toLocaleDateString()
@@ -3420,7 +3408,6 @@
       copyResultSummary() {
         if (!this.lastCert) return;
         const c = this.lastCert;
-        const sDelta = c.speedIqDelta >= 0 ? `+${c.speedIqDelta}` : `${c.speedIqDelta}`;
         const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (experimental, non-standardized) | Response Pace: ${c.avgSec}s/item | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).catch(() => {});
@@ -3459,7 +3446,7 @@
 
         ctx.fillStyle = '#94a3b8';
         ctx.font = '14px Inter, sans-serif';
-        ctx.fillText(`Session ID: ${c.id}   •   Modality Battery: ${c.items} Adaptive Paradigms`, 54, 150);
+        ctx.fillText(`Session ID: ${c.id}   •   Modality Battery: ${c.items} Assessment Items`, 54, 150);
 
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(54, 182, 792, 165);
@@ -3475,12 +3462,11 @@
         ctx.font = 'bold 16px Inter, sans-serif';
         ctx.fillText(`Experimental, non-standardized result`, 84, 315);
 
-        const sDelta = c.speedIqDelta >= 0 ? `+${c.speedIqDelta}` : `${c.speedIqDelta}`;
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '14px Inter, sans-serif';
         ctx.fillText(`Accuracy: ${c.acc}%`, 470, 232);
         ctx.fillText(`Response Pace: ${c.avgSec}s/item`, 470, 264);
-        ctx.fillText(`Integrity Status: ${c.verified ? 'NO FOCUS-LOSS FLAGS' : 'FLAGGED TELEMETRY'}`, 470, 296);
+        ctx.fillText(`Focus Monitoring: ${c.verified ? 'NO FLAGS RECORDED' : 'FLAGS RECORDED'}`, 470, 296);
 
         ctx.fillStyle = '#64748b';
         ctx.font = '12px Inter, sans-serif';
@@ -3593,9 +3579,9 @@
                       <span>•</span>
                       <span>${s.accuracy}% acc</span>
                       <span>•</span>
-                      <span>${s.avg_speed_mult ? `${s.avg_speed_mult.toFixed(2)}× spd` : `${s.duration_sec}s`}</span>
+                      <span>${Number(s.avg_sec) > 0 ? `${Number(s.avg_sec).toFixed(1)}s/item` : `${Number(s.duration_sec) || 0}s total`}</span>
                       <span>•</span>
-                      <span class="${s.status === 'Verified' ? 'text-emerald-400' : 'text-amber-400'}">${safeText(s.status)}</span>
+                      <span class="${String(s.status || '').toLowerCase().includes('no focus-loss flags') ? 'text-emerald-400' : 'text-amber-400'}">${safeText(s.status)}</span>
                     </div>
                   </div>
                 </div>
