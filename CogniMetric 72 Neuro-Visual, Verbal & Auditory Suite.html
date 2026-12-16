@@ -3254,6 +3254,7 @@
       },
 
       finishTest() {
+        if (!this.active) return;
         this.active = false;
         clearInterval(this.timer);
         clearTimeout(this.flashTimeout);
@@ -3384,7 +3385,8 @@
 
         if (!this.drillDomain) {
           try {
-            const scores = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+            const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+            const scores = Array.isArray(stored) ? stored : [];
             scores.unshift({
               id: this.sessionId,
               name,
