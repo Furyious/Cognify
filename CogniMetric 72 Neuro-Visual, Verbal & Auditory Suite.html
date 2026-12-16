@@ -3555,9 +3555,7 @@
         }
 
         const ranked = [...scores].sort((a, b) => {
-          const aBound = a.iq_score - 0.5 * (a.sem || 7);
-          const bBound = b.iq_score - 0.5 * (b.sem || 7);
-          return bBound - aBound;
+          return b.iq_score - a.iq_score;
         });
 
         const summaryEl = document.getElementById('leaderboard-summary');
