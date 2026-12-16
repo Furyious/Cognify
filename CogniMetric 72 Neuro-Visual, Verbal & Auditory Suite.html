@@ -3213,7 +3213,6 @@
         const p = 0.25 + 0.75 / (1 + Math.exp(-(this.theta - q.difficulty)));
         const baseStep = 0.45 * ((ok ? 1 : 0) - p);
         // Response time is recorded as descriptive pace data, not an ability-score multiplier.
-        const speedMultiplier = 1.0;
 
         if (!timedOut) {
           if (ok) {
