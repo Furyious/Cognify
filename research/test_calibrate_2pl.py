@@ -60,6 +60,45 @@ class CalibrationTests(unittest.TestCase):
             self.assertEqual(matrix.shape, (240, 2))
             self.assertEqual(data["item_variant_id"].nunique(), 480)
 
+    def test_template_grouping_pools_only_within_explicit_template_id(self):
+        rows = []
+        for attempt in range(240):
+            rows.append({
+                "attempt_id": f"attempt-{attempt}",
+                "item_family_id": "p15",
+                "item_template_id": "p15_voxel_layers2_v1",
+                "item_variant_id": f"p15:{attempt:064x}",
+                "is_correct": attempt % 3 != 0,
+            })
+            rows.append({
+                "attempt_id": f"attempt-{attempt}",
+                "item_family_id": "p15",
+                "item_template_id": "p15_voxel_layers3_v1",
+                "item_variant_id": f"p15:{attempt + 1000:064x}",
+                "is_correct": attempt % 2 == 0,
+            })
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "responses.csv"
+            pd.DataFrame(rows).to_csv(path, index=False)
+            data, item_ids, matrix = load_response_matrix(path, group_by="template")
+            self.assertEqual(set(item_ids), {"p15_voxel_layers2_v1", "p15_voxel_layers3_v1"})
+            self.assertEqual(matrix.shape, (240, 2))
+            self.assertEqual(data["item_variant_id"].nunique(), 480)
+
+    def test_template_grouping_rejects_unclassified_rows(self):
+        rows = [{
+            "attempt_id": "attempt-1",
+            "item_family_id": "p1",
+            "item_template_id": None,
+            "item_variant_id": "p1:" + "a" * 64,
+            "is_correct": True,
+        }]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "responses.csv"
+            pd.DataFrame(rows).to_csv(path, index=False)
+            with self.assertRaises(ValueError):
+                load_response_matrix(path, group_by="template")
+
     def test_exact_variant_mode_keeps_generated_variants_separate(self):
         rows = []
         for attempt in range(220):
