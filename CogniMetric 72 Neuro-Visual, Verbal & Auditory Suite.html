@@ -2896,18 +2896,38 @@
           // Research participation is strictly opt-in. Keep the calibration dataset
           // separate from personal result history and omit names, email, and user IDs.
           if (this.researchConsent && !this.drillDomain && completed) {
-            const researchRows = this.history.map((h, index) => ({
-              attempt_id: attemptId,
-              item_id: 'p' + String(h.q.pid),
-              domain: h.q.domain,
-              response_type: h.q.type === 'corsi' ? 'corsi' : h.q.type === 'audio_span' ? 'audio_span' :
-                Array.isArray(h.q.options) ? 'multiple_choice' : 'other',
-              is_correct: !!h.ok,
-              response_time_ms: Math.max(0, Math.round(Number(h.sec || 0) * 1000)),
-              item_order: index + 1,
-              test_length: this.targetLength,
-              adaptive_context_theta: Number.isFinite(Number(h.q.difficulty)) ? Number(h.q.difficulty) : null,
-              scoring_version: 'cognify-72-v2'
+            const researchRows = await Promise.all(this.history.map(async (h, index) => {
+              // Paradigms generate changing stimuli. Hash the canonical generated item
+              // (never upload its answer key or raw stimulus) so distinct variants are
+              // not incorrectly pooled as one calibrated item.
+              const canonicalize = value => {
+                if (Array.isArray(value)) return value.map(canonicalize);
+                if (value && typeof value === 'object') {
+                  return Object.keys(value).filter(key => key !== 'uid' && key !== 'difficulty').sort()
+                    .reduce((out, key) => { out[key] = canonicalize(value[key]); return out; }, {});
+                }
+                return value;
+              };
+              if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === 'undefined') {
+                throw new Error('Secure item fingerprinting is unavailable in this browser.');
+              }
+              const canonical = JSON.stringify(canonicalize(h.q));
+              const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+              const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+              return {
+                attempt_id: attemptId,
+                item_family_id: 'p' + String(h.q.pid),
+                item_variant_id: 'p' + String(h.q.pid) + ':' + fingerprint,
+                domain: h.q.domain,
+                response_type: h.q.type === 'corsi' ? 'corsi' : h.q.type === 'audio_span' ? 'audio_span' :
+                  Array.isArray(h.q.options) ? 'multiple_choice' : 'other',
+                is_correct: !!h.ok,
+                response_time_ms: Math.max(0, Math.round(Number(h.sec || 0) * 1000)),
+                item_order: index + 1,
+                test_length: this.targetLength,
+                adaptive_context_theta: Number.isFinite(Number(h.q.difficulty)) ? Number(h.q.difficulty) : null,
+                scoring_version: 'cognify-72-v2'
+              };
             }));
             const { error: researchError } = await this.supabaseClient
               .from('cognify_research_responses')
