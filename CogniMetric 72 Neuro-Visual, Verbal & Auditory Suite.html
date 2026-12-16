@@ -2943,8 +2943,10 @@
 
       async loadCloudScores() {
         if (!this.supabaseClient || !this.cloudUserId) return;
+        const userId = this.cloudUserId;
+        const userMetadata = this.authUser && this.authUser.user_metadata ? this.authUser.user_metadata : {};
+        const displayName = userMetadata.display_name || userMetadata.name || 'Your assessment';
         try {
-          const userId = this.cloudUserId;
           const { data: attempts, error: attemptsError } = await this.supabaseClient
             .from('assessment_attempts')
             .select('id, session_id, assessment_mode, item_count, status, duration_seconds, started_at')
@@ -2954,6 +2956,8 @@
             .order('started_at', { ascending: false })
             .limit(50);
           if (attemptsError) throw attemptsError;
+          // Ignore stale requests when accounts change or the user signs out mid-fetch.
+          if (this.cloudUserId !== userId) return;
           const ids = (attempts || []).map(a => a.id);
           if (!ids.length) {
             this.cloudScores = [];
@@ -2966,10 +2970,8 @@
             .eq('user_id', userId)
             .in('attempt_id', ids);
           if (resultsError) throw resultsError;
+          if (this.cloudUserId !== userId) return;
           const byAttempt = new Map((results || []).map(result => [result.attempt_id, result]));
-          const displayName = this.authUser && this.authUser.user_metadata
-            ? (this.authUser.user_metadata.display_name || this.authUser.user_metadata.name || 'Your assessment')
-            : 'Your assessment';
           this.cloudScores = (attempts || []).filter(a => byAttempt.has(a.id)).map(a => {
             const result = byAttempt.get(a.id);
             return {
@@ -2988,7 +2990,7 @@
           const historyView = document.getElementById('view-leaderboard');
           if (historyView && !historyView.classList.contains('hidden')) this.showLeaderboard();
         } catch (error) {
-          console.error('Cognify history sync failed:', error);
+          if (this.cloudUserId === userId) console.error('Cognify history sync failed:', error);
         }
       },
 
