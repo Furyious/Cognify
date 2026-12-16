@@ -2466,7 +2466,6 @@
       domainCounts: { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0, D7: 0, D8: 0 },
       thetaHistory: [0],
       theta: 0,
-      fisherInfo: 0.4,
       current: null,
       selected: null,
       flagged: false,
@@ -2914,7 +2913,6 @@
         this.usedPids = new Set();
         this.domainCounts = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0, D7: 0, D8: 0 };
         this.theta = 0;
-        this.fisherInfo = 0.4;
         this.thetaHistory = [0];
         this.tabSwitches = 0;
         this.lastTimedOut = false;
@@ -3215,9 +3213,6 @@
         const timeRatio = Math.max(0, Math.min(1, 1 - secUsed / this.itemBudgetSec));
 
         const p = 0.25 + 0.75 / (1 + Math.exp(-(this.theta - q.difficulty)));
-        const infoGain = Math.max(0.08, ((p - 0.25) / 0.75) * (1 - p) * 1.45);
-        this.fisherInfo += infoGain;
-
         const baseStep = 0.45 * ((ok ? 1 : 0) - p);
         let speedMultiplier = 1.0;
         if (timedOut) {
