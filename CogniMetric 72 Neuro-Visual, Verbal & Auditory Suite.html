@@ -2730,8 +2730,11 @@
         try {
           const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
           const s = Array.isArray(stored) ? stored.filter(x => x && typeof x === 'object' && !Array.isArray(x) &&
-            Number.isFinite(Number(x.iq_score)) && Number(x.iq_score) >= 0 && Number(x.iq_score) <= 300 &&
-            Number.isInteger(Number(x.total_items)) && (Number(x.total_items) === 16 || Number(x.total_items) === 32)) : [];
+            Number.isInteger(Number(x.iq_score)) && Number(x.iq_score) >= 0 && Number(x.iq_score) <= 300 &&
+            Number.isInteger(Number(x.total_items)) && (Number(x.total_items) === 16 || Number(x.total_items) === 32) &&
+            Number.isFinite(Number(x.accuracy)) && Number(x.accuracy) >= 0 && Number(x.accuracy) <= 100 &&
+            (x.duration_sec == null || (Number.isFinite(Number(x.duration_sec)) && Number(x.duration_sec) >= 0 && Number(x.duration_sec) <= 86400)) &&
+            (x.avg_sec == null || (Number.isFinite(Number(x.avg_sec)) && Number(x.avg_sec) >= 0 && Number(x.avg_sec) <= 3600))) : [];
           const el = document.getElementById('home-history-strip');
           if (s.length) {
             el.classList.remove('hidden');
