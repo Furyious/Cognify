@@ -3393,7 +3393,9 @@
           avgSec,
         };
 
-        if (!this.drillDomain) {
+        // Only a fully completed standard assessment belongs on the leaderboard.
+        // Focus-triggered termination may show a partial review, but must not rank it.
+        if (!this.drillDomain && this.history.length === this.targetLength) {
           try {
             const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
             const scores = Array.isArray(stored) ? stored : [];
