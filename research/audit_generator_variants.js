@@ -66,6 +66,7 @@ const levels = [0.25, 0.75];
 const report = registry.map(meta => {
   const perLevel = {};
   const all = new Set();
+  const templateIds = new Set();
   for (const level of levels) {
     const fingerprints = new Set();
     for (let i = 0; i < samplesPerLevel; i++) {
@@ -73,6 +74,11 @@ const report = registry.map(meta => {
       if (!question || question.pid !== meta.pid) {
         throw new Error("Generator returned an invalid question for paradigm " + meta.pid);
       }
+      if (typeof question.item_template_id !== "string" ||
+          !new RegExp("^p" + meta.pid + "_[a-z0-9_]+_v1$").test(question.item_template_id)) {
+        throw new Error("Missing or invalid item template classification for paradigm " + meta.pid);
+      }
+      templateIds.add(question.item_template_id);
       const canonical = JSON.stringify(canonicalize(question));
       const hash = crypto.createHash("sha256").update(canonical).digest("hex");
       fingerprints.add(hash);
@@ -87,18 +93,22 @@ const report = registry.map(meta => {
     unique_variants_low_difficulty: perLevel["0.25"],
     unique_variants_high_difficulty: perLevel["0.75"],
     unique_variants_across_levels: all.size,
+    template_ids: [...templateIds].sort(),
+    template_count: templateIds.size,
     exact_repeatable_at_both_levels: perLevel["0.25"] === 1 && perLevel["0.75"] === 1
   };
 });
 
 const dynamic = report.filter(x => x.unique_variants_across_levels > 1).length;
 const stable = report.length - dynamic;
+const templateCount = new Set(report.flatMap(x => x.template_ids)).size;
 console.log(JSON.stringify({
   audit: "cognify-generator-variant-audit-v1",
   paradigm_count: report.length,
   samples_per_paradigm: samplesPerLevel * levels.length,
   stable_across_sampled_runs: stable,
   variable_across_sampled_runs: dynamic,
+  distinct_template_ids: templateCount,
   warning: "Repeatability in this synthetic audit does not prove psychometric equivalence or validate item parameters.",
   paradigms: report
 }, null, 2));
