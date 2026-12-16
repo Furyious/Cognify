@@ -3118,6 +3118,7 @@
           }`;
           b.innerHTML = `<span class="absolute top-1.5 left-2 text-[10px] font-mono text-slate-500">${i + 1}</span>${opt.label}`;
           b.onclick = () => {
+            if (!this.active || this.itemSubmitted || this.current !== q || !q.options || q.options[i] !== opt) return;
             this.selected = i;
             if (opt.previewFreq) {
               this.playTone(opt.previewFreq, 0.28, 'triangle', 0.085);
@@ -3220,6 +3221,9 @@
         // must not allow an answer submitted after the deadline to count.
         if (!timedOut && elapsedMs >= this.itemBudgetSec * 1000) timedOut = true;
         if (!timedOut && this.selected === null) return;
+        if (!timedOut && q.type !== 'corsi' && q.type !== 'audio_span' &&
+            (!Array.isArray(q.options) || !Number.isInteger(this.selected) ||
+             this.selected < 0 || this.selected >= q.options.length)) return;
         // Lock synchronously before scoring so Enter, clicks, or timeout cannot score twice.
         this.itemSubmitted = true;
         clearTimeout(this.flashTimeout);
