@@ -3382,11 +3382,16 @@
 
         const name = document.getElementById('player-name-input').value.trim() || 'Candidate';
         const accTotal = Math.round((this.history.filter(h => h.ok).length / Math.max(1, this.history.length)) * 100);
+        const completed = !this.drillDomain && this.history.length === this.targetLength;
+        if (!completed) {
+          document.getElementById('result-classification').textContent += ' • Incomplete / unranked session';
+        }
         this.lastCert = {
           name,
           iq,
           tier,
           verified,
+          completed,
           id: this.sessionId.toUpperCase(),
           items: this.history.length,
           acc: accTotal,
@@ -3427,7 +3432,7 @@
       copyResultSummary() {
         if (!this.lastCert) return;
         const c = this.lastCert;
-        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (experimental, non-standardized) | Response Pace: ${c.avgSec}s/item | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
+        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (experimental, non-standardized) | ${c.completed ? 'Completed' : 'INCOMPLETE / NOT RANKED'} | Response Pace: ${c.avgSec}s/item | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).catch(() => {});
         }
@@ -3489,7 +3494,8 @@
 
         ctx.fillStyle = '#64748b';
         ctx.font = '12px Inter, sans-serif';
-        ctx.fillText(`Experimental, non-standardized reasoning score • Issued ${new Date().toLocaleDateString()}`, 54, 482);
+        ctx.fillText(c.completed ? 'Completed assessment • Experimental, non-standardized result' : 'INCOMPLETE SESSION • NOT RANKED', 54, 460);
+        ctx.fillText(`Experimental reasoning score • Issued ${new Date().toLocaleDateString()}`, 54, 482);
 
         const link = document.createElement('a');
         link.download = `CogniMetric-${c.name.replace(/\s+/g, '_')}-${c.iq}score.png`;
