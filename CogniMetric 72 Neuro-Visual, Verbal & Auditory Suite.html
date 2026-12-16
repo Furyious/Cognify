@@ -2760,9 +2760,15 @@
           scores = scores.filter(s => Number(s.total_items || 16) === Number(this.homeLbLengthFilter));
         }
 
-        const ranked = [...scores].sort((a, b) => {
-          return b.iq_score - a.iq_score;
-        });
+        // Treat browser storage as untrusted: users can edit it through DevTools.
+        const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[ch]);
+        scores = scores.filter(s => s && typeof s === 'object' &&
+          Number.isFinite(Number(s.iq_score)) &&
+          Number.isFinite(Number(s.total_items)) &&
+          Number(s.total_items) > 0);
+        const ranked = [...scores].sort((a, b) => Number(b.iq_score) - Number(a.iq_score));
 
         if (!ranked.length) {
           listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">No ${this.homeLbLengthFilter === 'all' ? '' : Number(this.homeLbLengthFilter) === 32 ? 'Full (15m) ' : 'Quick (8m) '}runs logged yet. Launch a session above to set the benchmark.</div>`;
@@ -2779,19 +2785,19 @@
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-6 text-xs font-mono font-black ${medal}">#${idx + 1}</span>
                 <div class="min-w-0">
-                  <div class="text-xs sm:text-sm font-bold text-white truncate">${s.name}</div>
+                  <div class="text-xs sm:text-sm font-bold text-white truncate">${safeText(s.name)}</div>
                   <div class="text-[11px] text-slate-400 flex flex-wrap gap-1.5">
                     <span>${Number(s.total_items) === 32 ? 'Full 15m' : 'Quick 8m'}</span>
                     <span>•</span>
                     <span>${s.accuracy}% acc</span>
                     <span>•</span>
-                    <span class="${(s.status === 'Verified' || s.status === 'No focus-loss flags') ? 'text-emerald-400' : 'text-amber-400'}">${s.status}</span>
+                    <span class="${(s.status === 'Verified' || s.status === 'No focus-loss flags') ? 'text-emerald-400' : 'text-amber-400'}">${safeText(s.status)}</span>
                   </div>
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-sm font-black text-indigo-300 font-mono">${s.iq_score} score</div>
-                <div class="text-[10px] font-mono text-slate-500">${s.total_items} items</div>
+                <div class="text-sm font-black text-indigo-300 font-mono">${safeText(Number(s.iq_score))} score</div>
+                <div class="text-[10px] font-mono text-slate-500">${safeText(Number(s.total_items))} items</div>
               </div>
             </div>
           `;
