@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "research/**"
+      - "CogniMetric 72 Neuro-Visual, Verbal & Auditory Suite.html"
       - ".github/workflows/research-calibration.yml"
   pull_request:
     paths:
       - "research/**"
+      - "CogniMetric 72 Neuro-Visual, Verbal & Auditory Suite.html"
       - ".github/workflows/research-calibration.yml"
 
 jobs:
