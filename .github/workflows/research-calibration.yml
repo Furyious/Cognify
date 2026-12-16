@@ -23,7 +23,7 @@ jobs:
       - name: Install calibration dependencies
         run: python -m pip install --upgrade pip numpy pandas scipy
       - name: Check Python syntax
-        run: python -m py_compile research/calibrate_2pl.py research/test_calibrate_2pl.py
+        run: python -m py_compile research/calibrate_2pl.py research/test_calibrate_2pl.py research/within_template_diagnostics.py research/test_within_template_diagnostics.py
       - name: Run synthetic calibration tests
         run: python -m unittest discover -s research -p "test_*.py" -v
       - uses: actions/setup-node@v4
