@@ -27,6 +27,20 @@ Raw stimuli, selected answers, answer keys, names, email addresses, and user IDs
 
 Do not recruit minors into this research workflow. Before public research recruitment, obtain appropriate ethics/privacy review and publish a clear research notice and retention policy.
 
+## Generated-item repeatability audit
+
+Run the automated generator audit with:
+
+```bash
+node research/audit_generator_variants.js "CogniMetric 72 Neuro-Visual, Verbal & Auditory Suite.html"
+```
+
+It samples every paradigm at two adaptive difficulty settings and normalizes shuffled option order, correct-answer index, and temporary SVG IDs before fingerprinting. In the current 60-samples-per-setting audit, 45 paradigms produced one repeatable fingerprint across both settings, while 27 produced multiple generated variants:
+
+`p1, p2, p3, p4, p5, p7, p8, p10, p11, p12, p15, p17, p19, p20, p21, p27, p28, p32, p41, p42, p55, p57, p64, p65, p66, p69, p71`.
+
+This is a generator-repeatability diagnostic, not evidence that the 45 repeatable paradigms are valid, reliable, equally difficult, or interchangeable. The 27 variable paradigms need a reviewed item-template/difficulty model before exact-variant response pooling can be useful. The audit never exports raw stimuli or answer keys.
+
 ## Export response data
 
 Run this query in the Supabase SQL editor using an appropriately privileged research-operator account. Export the result as CSV and keep the export access-controlled.
