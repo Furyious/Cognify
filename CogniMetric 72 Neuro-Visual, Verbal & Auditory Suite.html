@@ -52,14 +52,14 @@
   </div>
 
   <!-- Abandon Session Modal -->
-  <div id="abandon-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="abandon-modal" role="dialog" aria-modal="true" aria-labelledby="abandon-modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-      <h3 class="text-base font-bold text-white">Abandon Active Session?</h3>
+      <h3 id="abandon-modal-title" class="text-base font-bold text-white">Abandon Active Session?</h3>
       <p class="text-xs text-slate-400 leading-relaxed">
         Exiting now voids your locked psychometric session and discards current theta calibration progress.
       </p>
       <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="app.closeAbandonModal()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
+        <button id="resume-session-btn" onclick="app.closeAbandonModal()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
           Resume Test
         </button>
         <button onclick="app.confirmAbandon()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition">
@@ -2677,6 +2677,12 @@
         window.addEventListener('blur', () => this.flagFocus());
         document.addEventListener('contextmenu', e => { if (this.active) e.preventDefault(); });
         document.addEventListener('keydown', e => {
+          const modal = document.getElementById('abandon-modal');
+          if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            e.preventDefault();
+            this.closeAbandonModal();
+            return;
+          }
           if (!this.active || !this.current || this.itemSubmitted) return;
           const target = e.target;
           if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
@@ -2815,6 +2821,7 @@
       handleLogoClick() {
         if (this.active) {
           document.getElementById('abandon-modal').classList.remove('hidden');
+          document.getElementById('resume-session-btn').focus();
           return;
         }
         this.goHome();
