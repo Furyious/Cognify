@@ -2759,10 +2759,6 @@
           scores = Array.isArray(stored) ? stored : [];
         } catch (e) {}
 
-        if (this.homeLbLengthFilter !== 'all') {
-          scores = scores.filter(s => Number(s.total_items || 16) === Number(this.homeLbLengthFilter));
-        }
-
         // Treat browser storage as untrusted: users can edit it through DevTools.
         const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -2773,6 +2769,10 @@
           (s.accuracy == null || (Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100)) &&
           (s.duration_sec == null || (Number.isFinite(Number(s.duration_sec)) && Number(s.duration_sec) >= 0 && Number(s.duration_sec) <= 86400)) &&
           (s.avg_sec == null || (Number.isFinite(Number(s.avg_sec)) && Number(s.avg_sec) >= 0 && Number(s.avg_sec) <= 3600))) : [];
+
+        if (this.homeLbLengthFilter !== 'all') {
+          scores = scores.filter(s => Number(s.total_items) === Number(this.homeLbLengthFilter));
+        }
         const ranked = [...scores].sort((a, b) => Number(b.iq_score) - Number(a.iq_score));
 
         if (!ranked.length) {
