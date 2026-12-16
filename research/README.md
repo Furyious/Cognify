@@ -1,0 +1,72 @@
+# Cognify psychometric calibration workflow
+
+This workflow is for research calibration, not for generating IQ scores.
+
+## Important measurement distinction
+
+The website contains 72 **paradigm generators**, not necessarily 72 fixed, identical items. Each generator can produce changing stimuli. The research collector therefore records:
+
+- `item_family_id`: the paradigm generator (for example, `p12`)
+- `item_variant_id`: SHA-256 fingerprint of the generated question object, excluding ephemeral IDs and adaptive context theta
+- correctness and response time
+- assessment length, domain, and scoring version
+
+Raw stimuli, selected answers, answer keys, names, email addresses, and user IDs are not written to the research-response table. The fingerprint is an identifier, not a substitute for reviewing whether generated variants are psychometrically equivalent.
+
+**Do not calibrate all variants as one item merely because they share a paradigm family.** Family-level summaries are descriptive only until equivalence has been demonstrated.
+
+## Data collection
+
+1. Deploy the latest GitHub Pages commit.
+2. Participants must be signed in, at least 18 years old, and explicitly opt in using the research checkbox on the launch screen.
+3. Only completed standard Quick (16-item) and Full (32-item) sessions are eligible. Domain drills and incomplete sessions are excluded.
+4. Participants can take the assessment without opting in.
+5. Research data is stored separately from personal score history. The research table has no participant-facing SELECT policy.
+
+Do not recruit minors into this research workflow. Before public research recruitment, obtain appropriate ethics/privacy review and publish a clear research notice and retention policy.
+
+## Export response data
+
+Run this query in the Supabase SQL editor using an appropriately privileged research-operator account. Export the result as CSV and keep the export access-controlled.
+
+```sql
+select
+  attempt_id::text,
+  item_family_id,
+  item_variant_id,
+  is_correct
+from public.cognify_research_responses
+where scoring_version = 'cognify-72-v2'
+order by attempt_id, item_order;
+```
+
+Do not publish the export or commit participant-level rows to GitHub. The attempt ID is a pseudonymous join key and must be treated as sensitive research data.
+
+## Run the pilot 2PL calibration
+
+Requirements: Python 3.10+, numpy, pandas, scipy.
+
+```bash
+python -m pip install numpy pandas scipy
+python research/calibrate_2pl.py opted-in-responses.csv --output-prefix build/cognify-pilot
+```
+
+The script:
+- Fits a 2-parameter logistic model using marginal maximum likelihood with EM and a standard-normal ability prior.
+- Keeps exact generated variants separate.
+- Requires at least 200 responses per variant and at least 20 correct and 20 incorrect responses.
+- Constrains discrimination to 0.2–3.0 and difficulty to -4–4 during pilot fitting.
+- Exports a diagnostics CSV and parameter JSON.
+- Marks non-converged fits for review rather than treating them as approved parameters.
+
+The 200-response threshold is a conservative pilot gate, not proof of adequate calibration. More observations may be needed, especially for stable discrimination estimates. The fitted parameters must be independently reviewed, replicated, and tested for local dependence, differential item functioning, generator-version effects, and parameter drift before use in scoring.
+
+## What this does not establish
+
+- No population norms, percentiles, or IQ conversion.
+- No validated age-specific norms.
+- No proof that a paradigm measures a particular cognitive construct.
+- No evidence that generated variants within one family are interchangeable.
+- No automatic activation of fitted parameters in the public assessment.
+
+The production scoring engine must only consume approved, versioned item parameters. Until then, Cognify's existing result remains an experimental, non-standardized index.
