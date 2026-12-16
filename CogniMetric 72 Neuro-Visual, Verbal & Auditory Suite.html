@@ -2483,9 +2483,35 @@
         ];
       },
 
+      getItemTemplateId(question) {
+        const pid = question.pid;
+        const difficulty = Number(question.difficulty);
+        const length = Array.isArray(question.sequence) ? question.sequence.length : 0;
+        const template = {
+          1: difficulty > 0.4 ? 'latin_step90' : 'latin_step45',
+          4: difficulty > 0.3 ? 'analogy_rotation135' : 'analogy_rotation90',
+          15: difficulty > 0.3 ? 'voxel_layers3' : 'voxel_layers2',
+          17: difficulty > 0.3 ? 'gear_count4' : 'gear_count3',
+          19: 'corsi_forward_len' + length,
+          20: 'corsi_reverse_len' + length,
+          21: difficulty > 0.5 ? 'flash_grid_cells6' : 'flash_grid_cells5',
+          55: question.explanation.startsWith('Universal negative syllogism') ? 'syllogism_celarent' : 'syllogism_ferio',
+          57: question.targetSvg.includes('EPHEMERAL') ? 'verbal_analogy_antonym' :
+            question.targetSvg.includes('AXIOM') ? 'verbal_analogy_derivation' : 'verbal_analogy_agent_domain',
+          64: 'auditory_forward_len' + length,
+          65: 'auditory_reverse_len' + length,
+          66: question.explanation.startsWith('C4 → E4') ? 'pitch_contour_arch' :
+            question.explanation.startsWith('A4 → E4') ? 'pitch_contour_valley' : 'pitch_contour_ascending',
+          69: difficulty > 0.6 ? 'frequency_delta18hz' : 'frequency_delta30hz'
+        }[pid] || 'standard';
+        return 'p' + String(pid) + '_' + template + '_v1';
+      },
+
       generateById(pid, b) {
         const meta = this.getRegistry().find(r => r.pid === pid) || this.getRegistry()[0];
-        return this[meta.fn](b);
+        const question = this[meta.fn](b);
+        question.item_template_id = this.getItemTemplateId(question);
+        return question;
       }
     };
 
@@ -2929,6 +2955,7 @@
               return {
                 attempt_id: attemptId,
                 item_family_id: 'p' + String(h.q.pid),
+                item_template_id: h.q.item_template_id || ('p' + String(h.q.pid) + '_unclassified_v1'),
                 item_variant_id: 'p' + String(h.q.pid) + ':' + fingerprint,
                 domain: h.q.domain,
                 response_type: h.q.type === 'corsi' ? 'corsi' : h.q.type === 'audio_span' ? 'audio_span' :
