@@ -3165,7 +3165,7 @@
         this.active = true;
         this.cloudUserId = this.authUser ? this.authUser.id : null;
         this.cloudAttemptId = null;
-        this.cloudAttemptPromise = this.cloudUserId ? this.createCloudAttempt('in_progress') : null;
+        this.cloudAttemptPromise = this.cloudUserId ? this.createCloudAttempt('in_progress').catch(error => { console.error('Cognify attempt sync failed:', error); return null; }) : null;
 
         document.getElementById('violation-pill').classList.add('hidden');
         const drillPill = document.getElementById('drill-pill');
@@ -3670,7 +3670,9 @@
 
         this.switchView('view-results');
         if (this.cloudUserId) {
-          this.saveCloudResult({ iq, accTotal, avgSec, elapsed, domScores, completed: this.history.length === this.targetLength && !this.drillDomain });
+          const cloudStatus = document.getElementById('cloud-save-status');
+          if (cloudStatus) cloudStatus.textContent = 'Saving result to your account…';
+          this.saveCloudResult({ iq, accTotal, avgSec, elapsed, domScores, completed: this.history.length === this.targetLength });
         }
       },
 
