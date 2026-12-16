@@ -3884,7 +3884,7 @@
 
         ctx.fillStyle = '#64748b';
         ctx.font = '12px Inter, sans-serif';
-        ctx.fillText(!c.completed ? 'INCOMPLETE SESSION • NOT RANKED' : c.ranked ? 'COMPLETED ASSESSMENT • EXPERIMENTAL RESULT' : 'COMPLETED DOMAIN SPRINT • UNRANKED', 54, 460);
+        ctx.fillText(!c.completed ? 'INCOMPLETE SESSION • NOT RANKED' : c.ranked ? 'COMPLETED ASSESSMENT • ACCURACY ONLY' : 'COMPLETED DOMAIN SPRINT • UNRANKED', 54, 460);
         ctx.fillText(`Descriptive accuracy only • Issued ${new Date().toLocaleDateString()}`, 54, 482);
 
         const link = document.createElement('a');
