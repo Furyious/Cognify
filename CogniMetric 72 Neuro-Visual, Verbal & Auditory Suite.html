@@ -3012,6 +3012,7 @@
         try {
           const stored = this.getCombinedScores();
           const s = Array.isArray(stored) ? stored.filter(x => x && typeof x === 'object' && !Array.isArray(x) &&
+            x.score_model_version === 'cognify-72-v2' &&
             Number.isInteger(Number(x.iq_score)) && Number(x.iq_score) >= 0 && Number(x.iq_score) <= 300 &&
             Number.isInteger(Number(x.total_items)) && (Number(x.total_items) === 16 || Number(x.total_items) === 32) &&
             Number.isFinite(Number(x.accuracy)) && Number(x.accuracy) >= 0 && Number(x.accuracy) <= 100 &&
