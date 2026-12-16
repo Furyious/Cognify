@@ -217,6 +217,10 @@
           <!-- Candidate Name & Launch CTA -->
           <div class="space-y-2.5">
             <label for="player-name-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Candidate Profile & Launch</label>
+            <label class="flex items-start gap-2.5 text-xs text-slate-400 leading-relaxed">
+              <input id="research-consent" type="checkbox" class="mt-0.5 accent-indigo-500 shrink-0" />
+              <span>Optional research participation: allow de-identified item responses to be used to evaluate and calibrate Cognify questions. Requires a signed-in account. You can take the assessment without participating.</span>
+            </label>
             <div class="flex flex-col sm:flex-row gap-2.5">
               <input id="player-name-input" type="text" placeholder="Enter name for certificate & rankings (optional)"
                 class="flex-1 px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 select-text" />
@@ -2522,6 +2526,7 @@
       cloudScores: [],
       cloudAttemptId: null,
       cloudAttemptPromise: null,
+      researchConsent: false,
       corsiUserSeq: [],
       corsiPlaying: false,
       audioPlaying: false,
@@ -2851,7 +2856,9 @@
           assessment_mode: mode,
           item_count: this.targetLength,
           status,
-          focus_switches: this.tabSwitches
+          focus_switches: this.tabSwitches,
+          research_consent: !!this.researchConsent && !this.drillDomain,
+          research_consent_version: this.researchConsent && !this.drillDomain ? 'cognify-research-consent-v1' : null
         };
         const { data, error } = await this.supabaseClient
           .from('assessment_attempts')
@@ -2884,6 +2891,28 @@
             .eq('id', attemptId)
             .eq('user_id', this.cloudUserId);
           if (attemptError) throw attemptError;
+
+          // Research participation is strictly opt-in. Keep the calibration dataset
+          // separate from personal result history and omit names, email, and user IDs.
+          if (this.researchConsent && !this.drillDomain && completed) {
+            const researchRows = this.history.map((h, index) => ({
+              attempt_id: attemptId,
+              item_id: 'p' + String(h.q.pid),
+              domain: h.q.domain,
+              response_type: h.q.type === 'corsi' ? 'corsi' : h.q.type === 'audio_span' ? 'audio_span' :
+                Array.isArray(h.q.options) ? 'multiple_choice' : 'other',
+              is_correct: !!h.ok,
+              response_time_ms: Math.max(0, Math.round(Number(h.sec || 0) * 1000)),
+              item_order: index + 1,
+              test_length: this.targetLength,
+              presented_difficulty: Number.isFinite(Number(h.q.difficulty)) ? Number(h.q.difficulty) : null,
+              scoring_version: 'cognify-72-v2'
+            }));
+            const { error: researchError } = await this.supabaseClient
+              .from('cognify_research_responses')
+              .insert(researchRows);
+            if (researchError) console.error('Cognify research contribution failed:', researchError);
+          }
 
           const responses = this.history.map(h => ({
             paradigm_id: h.q.pid,
@@ -3239,6 +3268,8 @@
         this.startTime = this.clockNow();
         this.active = true;
         this.cloudUserId = this.authUser ? this.authUser.id : null;
+        const researchToggle = document.getElementById('research-consent');
+        this.researchConsent = !!(researchToggle && researchToggle.checked && this.cloudUserId && !drillDomain);
         this.cloudAttemptId = null;
         this.cloudAttemptPromise = this.cloudUserId ? this.createCloudAttempt('in_progress').catch(error => { console.error('Cognify attempt sync failed:', error); return null; }) : null;
 
