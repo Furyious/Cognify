@@ -1,13 +1,16 @@
 """Synthetic recovery and sample-gate tests for Cognify's pilot IRT calibrator."""
 import sys
 import unittest
+import tempfile
 from pathlib import Path
+
+import pandas as pd
 
 import numpy as np
 from scipy.special import expit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from calibrate_2pl import D, calibrate
+from calibrate_2pl import D, calibrate, load_response_matrix
 
 
 class CalibrationTests(unittest.TestCase):
@@ -33,6 +36,46 @@ class CalibrationTests(unittest.TestCase):
         for actual, expected in zip(fitted, truth):
             self.assertLess(abs(actual["difficulty_b"] - expected[1]), 0.25)
             self.assertLess(abs(actual["discrimination_a"] - expected[0]), 0.35)
+
+    def test_family_grouping_collects_distinct_generated_variants(self):
+        rows = []
+        for attempt in range(240):
+            rows.append({
+                "attempt_id": f"attempt-{attempt}",
+                "item_family_id": "p1",
+                "item_variant_id": f"p1:{attempt:064x}",
+                "is_correct": attempt % 3 != 0,
+            })
+            rows.append({
+                "attempt_id": f"attempt-{attempt}",
+                "item_family_id": "p2",
+                "item_variant_id": f"p2:{attempt:064x}",
+                "is_correct": attempt % 2 == 0,
+            })
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "responses.csv"
+            pd.DataFrame(rows).to_csv(path, index=False)
+            data, item_ids, matrix = load_response_matrix(path, group_by="family")
+            self.assertEqual(set(item_ids), {"p1", "p2"})
+            self.assertEqual(matrix.shape, (240, 2))
+            self.assertEqual(data["item_variant_id"].nunique(), 480)
+
+    def test_exact_variant_mode_keeps_generated_variants_separate(self):
+        rows = []
+        for attempt in range(220):
+            rows.append({
+                "attempt_id": f"attempt-{attempt}",
+                "item_family_id": "p1",
+                "item_variant_id": f"p1:{attempt:064x}",
+                "is_correct": attempt % 2 == 0,
+            })
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "responses.csv"
+            pd.DataFrame(rows).to_csv(path, index=False)
+            data, item_ids, matrix = load_response_matrix(path, group_by="variant")
+            self.assertEqual(len(item_ids), 220)
+            self.assertEqual(matrix.shape, (220, 220))
+            self.assertEqual(int(np.isfinite(matrix).sum()), 220)
 
     def test_under_sampled_variants_are_not_calibrated(self):
         matrix = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [0.0, 0.0]])
