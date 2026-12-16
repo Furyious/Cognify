@@ -82,6 +82,9 @@
         <button id="sound-toggle-btn" onclick="app.toggleSound()" title="Toggle synthesized audio cues" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
           🔊
         </button>
+        <button onclick="app.openAccountModal()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          <span id="account-btn-label">Account</span>
+        </button>
         <button onclick="app.showLeaderboard()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
           Rankings
         </button>
@@ -375,6 +378,7 @@
 
     <!-- VIEW 3: DIAGNOSTIC RESULTS -->
     <section id="view-results" class="hidden space-y-5">
+      <p id="cloud-save-status" role="status" aria-live="polite" class="text-xs text-slate-400"></p>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 text-center shadow-xl">
         <div class="flex flex-wrap items-center justify-center gap-2">
           <span id="integrity-badge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">✓ No focus-loss flags</span>
@@ -483,7 +487,34 @@
 
   <canvas id="cert-canvas" width="900" height="540" class="hidden"></canvas>
 
+  <div id="account-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) app.closeAccountModal()">
+    <div role="dialog" aria-modal="true" aria-labelledby="account-modal-title" class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="account-modal-title" class="text-lg font-bold text-white">Your Cognify Account</h2>
+        <button type="button" onclick="app.closeAccountModal()" class="text-slate-400 hover:text-white px-2 py-1" aria-label="Close account dialog">✕</button>
+      </div>
+      <div id="account-signed-out" class="space-y-3">
+        <input id="account-display-name" type="text" maxlength="80" autocomplete="name" placeholder="Display name (for sign up)" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 select-text" />
+        <input id="account-email" type="email" maxlength="254" autocomplete="email" placeholder="Email address" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 select-text" />
+        <input id="account-password" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Password (at least 8 characters)" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 select-text" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="app.submitAccount('signin')" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white">Sign In</button>
+          <button type="button" onclick="app.submitAccount('signup')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white">Create Account</button>
+        </div>
+      </div>
+      <div id="account-signed-in" class="hidden space-y-3">
+        <p id="account-user-email" class="text-sm text-slate-300 break-all"></p>
+        <button type="button" onclick="app.signOutAccount()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-white">Sign Out</button>
+      </div>
+      <p id="account-message" role="status" aria-live="polite" class="text-xs text-slate-400 min-h-4"></p>
+      <p class="text-[10px] text-slate-500">Your saved attempts and results are private to your account.</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
   <script>
+    const COGNIFY_SUPABASE_URL = 'https://tzhpedigzdanclreceuq.supabase.co';
+    const COGNIFY_SUPABASE_KEY = 'sb_publishable_pgWI8unbSg9ni7Wkxvzr1w_3gKd4uNO';
     const Paradigm54Engine = {
       DOMAINS: [
         { id: 'D1', short: 'Gf Matrices', name: 'Inductive Matrices & Boolean Algebra', color: 'text-indigo-400' },
@@ -2484,6 +2515,11 @@
       lbLengthFilter: 'all',
       homeLbLengthFilter: 'all',
       lastCert: null,
+      supabaseClient: null,
+      authUser: null,
+      cloudUserId: null,
+      cloudAttemptId: null,
+      cloudAttemptPromise: null,
       corsiUserSeq: [],
       corsiPlaying: false,
       audioPlaying: false,
@@ -2702,6 +2738,178 @@
         });
         this.setSessionLength(16);
         this.refreshStrip();
+        this.initSupabase();
+      },
+
+      async initSupabase() {
+        try {
+          if (!window.supabase || typeof window.supabase.createClient !== 'function') throw new Error('Supabase client library did not load.');
+          this.supabaseClient = window.supabase.createClient(COGNIFY_SUPABASE_URL, COGNIFY_SUPABASE_KEY);
+          const { data, error } = await this.supabaseClient.auth.getSession();
+          if (error) throw error;
+          this.authUser = data.session ? data.session.user : null;
+          this.updateAccountButton();
+          this.supabaseClient.auth.onAuthStateChange((_event, session) => {
+            this.authUser = session ? session.user : null;
+            this.updateAccountButton();
+            this.updateAccountModal();
+          });
+        } catch (error) {
+          this.setAccountMessage('Account connection unavailable. Your test can still run locally.');
+          console.error('Cognify Supabase initialization failed:', error);
+        }
+      },
+
+      updateAccountButton() {
+        const label = document.getElementById('account-btn-label');
+        if (label) label.textContent = this.authUser ? 'My Account' : 'Account';
+      },
+
+      updateAccountModal() {
+        const signedOut = document.getElementById('account-signed-out');
+        const signedIn = document.getElementById('account-signed-in');
+        const email = document.getElementById('account-user-email');
+        if (!signedOut || !signedIn) return;
+        signedOut.classList.toggle('hidden', !!this.authUser);
+        signedIn.classList.toggle('hidden', !this.authUser);
+        if (email) email.textContent = this.authUser ? this.authUser.email : '';
+      },
+
+      openAccountModal() {
+        const modal = document.getElementById('account-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        this.updateAccountModal();
+        const focusTarget = this.authUser ? modal.querySelector('#account-user-email') : document.getElementById('account-email');
+        if (focusTarget) focusTarget.focus();
+      },
+
+      closeAccountModal() {
+        const modal = document.getElementById('account-modal');
+        if (modal) modal.classList.add('hidden');
+      },
+
+      setAccountMessage(message, isError = false) {
+        const el = document.getElementById('account-message');
+        if (el) {
+          el.textContent = message || '';
+          el.className = 'text-xs min-h-4 ' + (isError ? 'text-rose-400' : 'text-slate-400');
+        }
+      },
+
+      async submitAccount(mode) {
+        if (!this.supabaseClient) return this.setAccountMessage('Account service is not ready. Refresh and try again.', true);
+        const email = (document.getElementById('account-email').value || '').trim();
+        const password = document.getElementById('account-password').value || '';
+        const displayName = (document.getElementById('account-display-name').value || '').trim();
+        if (!email || !password) return this.setAccountMessage('Enter your email and password.', true);
+        if (password.length < 8) return this.setAccountMessage('Use a password with at least 8 characters.', true);
+        if (mode === 'signup' && !displayName) return this.setAccountMessage('Enter a display name to create your account.', true);
+        this.setAccountMessage(mode === 'signup' ? 'Creating your account…' : 'Signing in…');
+        try {
+          const result = mode === 'signup'
+            ? await this.supabaseClient.auth.signUp({
+                email, password,
+                options: {
+                  data: { display_name: displayName },
+                  emailRedirectTo: window.location.href.split('#')[0]
+                }
+              })
+            : await this.supabaseClient.auth.signInWithPassword({ email, password });
+          if (result.error) throw result.error;
+          if (mode === 'signup' && !result.data.session) {
+            this.setAccountMessage('Check your email and confirm your address before signing in.');
+          } else {
+            this.setAccountMessage(mode === 'signup' ? 'Account created.' : 'Signed in. Your future results will sync.');
+            this.updateAccountModal();
+          }
+        } catch (error) {
+          this.setAccountMessage(error.message || 'Unable to complete account request.', true);
+        }
+      },
+
+      async signOutAccount() {
+        if (!this.supabaseClient) return;
+        const { error } = await this.supabaseClient.auth.signOut();
+        if (error) return this.setAccountMessage(error.message, true);
+        this.setAccountMessage('Signed out. Existing saved results remain in your account.');
+      },
+
+      async createCloudAttempt(status) {
+        if (!this.supabaseClient || !this.cloudUserId) return null;
+        const mode = this.drillDomain ? 'domain' : this.sessionLength === 32 ? 'full' : 'quick';
+        const payload = {
+          user_id: this.cloudUserId,
+          session_id: this.sessionId,
+          assessment_mode: mode,
+          item_count: this.targetLength,
+          status,
+          focus_switches: this.tabSwitches
+        };
+        const { data, error } = await this.supabaseClient
+          .from('assessment_attempts')
+          .insert(payload)
+          .select('id')
+          .single();
+        if (error) throw error;
+        this.cloudAttemptId = data.id;
+        return data.id;
+      },
+
+      async saveCloudResult(result) {
+        if (!this.supabaseClient || !this.cloudUserId) return;
+        try {
+          let attemptId = this.cloudAttemptId;
+          if (this.cloudAttemptPromise) {
+            try { attemptId = await this.cloudAttemptPromise; } catch (_error) { attemptId = null; }
+          }
+          if (!attemptId) attemptId = await this.createCloudAttempt('completed');
+          if (!attemptId) throw new Error('Could not create the assessment record.');
+          const completed = !!result.completed;
+          const { error: attemptError } = await this.supabaseClient
+            .from('assessment_attempts')
+            .update({
+              status: completed ? 'completed' : 'incomplete',
+              completed_at: new Date().toISOString(),
+              duration_seconds: result.elapsed,
+              focus_switches: this.tabSwitches
+            })
+            .eq('id', attemptId)
+            .eq('user_id', this.cloudUserId);
+          if (attemptError) throw attemptError;
+
+          const responses = this.history.map(h => ({
+            paradigm_id: h.q.pid,
+            domain: h.q.domain,
+            name: h.q.name,
+            type: h.q.type,
+            selected_index: h.sel,
+            correct: !!h.ok,
+            timed_out: !!h.timedOut,
+            flagged: !!h.flagged,
+            response_seconds: h.sec,
+            time_budget_seconds: h.budgetSec
+          }));
+          const { error: resultError } = await this.supabaseClient
+            .from('assessment_results')
+            .insert({
+              attempt_id: attemptId,
+              user_id: this.cloudUserId,
+              experimental_score: result.iq,
+              accuracy_percent: result.accTotal,
+              average_response_seconds: Number(result.avgSec),
+              domain_scores: result.domScores.map(d => ({ domain: d.id, name: d.name, accuracy: d.acc, item_count: d.count })),
+              responses,
+              score_model_version: 'cognify-72-v1'
+            });
+          if (resultError) throw resultError;
+          const status = document.getElementById('cloud-save-status');
+          if (status) status.textContent = '✓ Result securely saved to your account.';
+        } catch (error) {
+          console.error('Cognify result sync failed:', error);
+          const status = document.getElementById('cloud-save-status');
+          if (status) status.textContent = 'Cloud save failed. Your result is still available on this device.';
+        }
       },
 
       setSessionLength(len) {
@@ -2955,6 +3163,9 @@
         this.lastTimedOut = false;
         this.startTime = this.clockNow();
         this.active = true;
+        this.cloudUserId = this.authUser ? this.authUser.id : null;
+        this.cloudAttemptId = null;
+        this.cloudAttemptPromise = this.cloudUserId ? this.createCloudAttempt('in_progress') : null;
 
         document.getElementById('violation-pill').classList.add('hidden');
         const drillPill = document.getElementById('drill-pill');
@@ -3458,6 +3669,9 @@
         }
 
         this.switchView('view-results');
+        if (this.cloudUserId) {
+          this.saveCloudResult({ iq, accTotal, avgSec, elapsed, domScores, completed: this.history.length === this.targetLength && !this.drillDomain });
+        }
       },
 
       toggleWalkthrough() {
