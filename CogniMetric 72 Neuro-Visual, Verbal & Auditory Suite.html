@@ -2998,6 +2998,8 @@
         this.usedPids.add(pid);
         this.domainCounts[this.current.domain] = (this.domainCounts[this.current.domain] || 0) + 1;
         this.selected = null;
+        const nextButton = document.getElementById('next-btn');
+        if (nextButton) nextButton.disabled = true;
         this.flagged = false;
         this.lastBeepSec = null;
         this.audioAutoPlayed = false;
