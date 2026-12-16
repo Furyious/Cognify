@@ -2782,6 +2782,7 @@
         if (this.homeLbLengthFilter !== 'all') {
           scores = scores.filter(s => Number(s.total_items) === Number(this.homeLbLengthFilter));
         }
+        scores = scores.filter((s, index, all) => !s.id || all.findIndex(entry => entry && entry.id === s.id) === index);
         const ranked = [...scores].sort((a, b) => Number(b.iq_score) - Number(a.iq_score));
 
         if (!ranked.length) {
@@ -2793,7 +2794,9 @@
         const top5 = ranked.slice(0, 5);
         if (footerEl) footerEl.textContent = `Showing top ${top5.length} of ${ranked.length} recorded run${ranked.length === 1 ? '' : 's'}`;
         listEl.innerHTML = top5.map((s, idx) => {
-          const medal = idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-300' : idx === 2 ? 'text-amber-600' : 'text-slate-500';
+          const rank = idx > 0 && Number(s.iq_score) === Number(top5[idx - 1].iq_score) ? (idx === 1 ? 1 : Number(top5[idx - 1].rankPosition || idx)) : idx + 1;
+          s.rankPosition = rank;
+          const medal = rank === 1 ? 'text-amber-400' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-600' : 'text-slate-500';
           return `
             <div class="py-2.5 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
@@ -3573,6 +3576,7 @@
           scores = scores.filter(s => Number(s.total_items || 16) === Number(this.lbLengthFilter));
         }
 
+        scores = scores.filter((s, index, all) => !s.id || all.findIndex(entry => entry && entry.id === s.id) === index);
         const ranked = [...scores].sort((a, b) => Number(b.iq_score) - Number(a.iq_score));
 
         const summaryEl = document.getElementById('leaderboard-summary');
@@ -3624,6 +3628,8 @@
           }
 
           listEl.innerHTML = ranked.map((s, idx) => {
+            const rank = idx > 0 && Number(s.iq_score) === Number(ranked[idx - 1].iq_score) ? (idx === 1 ? 1 : Number(ranked[idx - 1].rankPosition || idx)) : idx + 1;
+            s.rankPosition = rank;
             return `
               <div class="py-3.5 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
