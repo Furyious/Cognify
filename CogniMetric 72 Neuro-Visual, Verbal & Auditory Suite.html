@@ -2650,7 +2650,7 @@
 
       handleAudioPadTap(idx) {
         const q = this.current;
-        if (!this.active || this.itemSubmitted || !q || this.audioPlaying || this.corsiUserSeq.length >= q.sequence.length) return;
+        if (!this.active || this.itemSubmitted || !q || this.audioPlaying || !Array.isArray(q.sequence) || this.corsiUserSeq.length >= q.sequence.length || !Number.isInteger(idx) || idx < 0 || idx >= Paradigm54Engine.NOTE_FREQS.length) return;
         this.playTone(Paradigm54Engine.NOTE_FREQS[idx], 0.25, 'triangle', 0.085);
         this.corsiUserSeq.push(idx);
         this.renderAudioSpanPads(-1);
