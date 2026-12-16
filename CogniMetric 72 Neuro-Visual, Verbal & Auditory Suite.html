@@ -2617,7 +2617,7 @@
         stage.innerHTML = `
           <div class="w-full max-w-md space-y-3 text-center">
             <div class="flex items-center justify-between text-xs px-1">
-              <span class="font-semibold text-sky-300">${statusText}</span>
+              <span class="font-semibold text-sky-300" role="status" aria-live="polite">${statusText}</span>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="app.playAudioSpanSequence(true)" ${replayDisabled ? 'disabled' : ''} class="text-xs px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-300 hover:bg-sky-500/25 disabled:opacity-40 disabled:cursor-not-allowed">
                   ${replayLabel}
@@ -2631,7 +2631,7 @@
               ${[0,1,2,3,4].map(idx => {
                 const isLit = activePad === idx;
                 const tapOrders = this.corsiUserSeq.map((v, i) => v === idx ? i + 1 : null).filter(Boolean);
-                return `<button type="button" onclick="app.handleAudioPadTap(${idx})" ${this.audioPlaying ? 'disabled' : ''}
+                return `<button type="button" aria-label="Tone pad ${idx + 1}, ${Paradigm54Engine.NOTE_LABELS[idx]}" aria-pressed="${tapOrders.length > 0}" onclick="app.handleAudioPadTap(${idx})" ${this.audioPlaying ? 'disabled' : ''}
                   class="py-5 rounded-xl border font-mono font-bold text-xs transition flex flex-col items-center justify-center gap-1 ${
                     isLit
                       ? 'bg-sky-400 border-sky-200 text-slate-950 corsi-flash shadow-lg shadow-sky-400/30'
@@ -3170,7 +3170,7 @@
         stage.innerHTML = `
           <div class="w-full max-w-[260px] space-y-2.5 text-center">
             <div class="flex items-center justify-between text-xs px-1">
-              <span class="font-semibold text-cyan-300">${statusText}</span>
+              <span class="font-semibold text-cyan-300" role="status" aria-live="polite">${statusText}</span>
               <button type="button" onclick="app.resetCorsiInput()" ${this.corsiPlaying ? 'disabled' : ''} class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white disabled:opacity-40">
                 Clear
               </button>
@@ -3179,7 +3179,7 @@
               ${Array.from({ length: 9 }, (_, idx) => {
                 const isLit = litNode === idx;
                 const tapIndex = this.corsiUserSeq.indexOf(idx);
-                return `<button type="button" onclick="app.handleCorsiTap(${idx})" ${this.corsiPlaying ? 'disabled' : ''}
+                return `<button type="button" aria-label="Memory node ${idx + 1}" aria-pressed="${tapIndex >= 0}" onclick="app.handleCorsiTap(${idx})" ${this.corsiPlaying ? 'disabled' : ''}
                   class="aspect-square rounded-xl border font-mono font-bold text-sm transition flex items-center justify-center ${
                     isLit
                       ? 'bg-cyan-400 border-cyan-200 text-slate-950 corsi-flash shadow-lg shadow-cyan-400/30'
