@@ -213,6 +213,18 @@ def main() -> int:
     prefix = args.output_prefix
     prefix.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(diagnostics).to_csv(prefix.with_name(prefix.name + "-diagnostics.csv"), index=False)
+    family_summary = data.groupby("item_family_id").agg(
+        response_count=("is_correct", "size"),
+        unique_variants=("item_variant_id", "nunique"),
+        unique_attempts=("attempt_id", "nunique"),
+        proportion_correct=("is_correct", "mean"),
+    ).reset_index()
+    family_summary["proportion_correct"] = family_summary["proportion_correct"].round(4)
+    if "response_time_ms" in data.columns:
+        response_times = pd.read_csv(args.input_csv, usecols=["item_family_id", "response_time_ms"])
+        family_latency = response_times.groupby("item_family_id")["response_time_ms"].mean().round(1)
+        family_summary["mean_response_time_ms"] = family_summary["item_family_id"].map(family_latency)
+    family_summary.to_csv(prefix.with_name(prefix.name + "-family-diagnostics.csv"), index=False)
     with prefix.with_name(prefix.name + "-parameters.json").open("w", encoding="utf-8") as handle:
         json.dump({
             "model": MODEL,
@@ -232,6 +244,7 @@ def main() -> int:
         "eligible_variants": len(parameters),
         "converged": bool(parameters) and all(p["converged"] for p in parameters),
         "diagnostics_csv": str(prefix.with_name(prefix.name + "-diagnostics.csv")),
+        "family_diagnostics_csv": str(prefix.with_name(prefix.name + "-family-diagnostics.csv")),
         "parameters_json": str(prefix.with_name(prefix.name + "-parameters.json")),
     }, indent=2))
     return 0
