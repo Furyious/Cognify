@@ -7,5 +7,5 @@ select
   is_correct,
   response_time_ms
 from public.cognify_research_responses
-where scoring_version = 'cognify-72-v2'
+where scoring_version = 'cognify-72-v3'
 order by attempt_id, item_order;
