@@ -2842,9 +2842,15 @@
         this.switchView('view-home');
       },
 
+      clockNow() {
+        return window.performance && typeof window.performance.now === 'function'
+          ? window.performance.now()
+          : Date.now();
+      },
+
       flagFocus() {
         if (!this.active || this.drillDomain) return;
-        const now = Date.now();
+        const now = this.clockNow();
         if (now - this.lastBlur < 1500) return;
         this.lastBlur = now;
         this.tabSwitches++;
@@ -2922,7 +2928,7 @@
         this.thetaHistory = [0];
         this.tabSwitches = 0;
         this.lastTimedOut = false;
-        this.startTime = Date.now();
+        this.startTime = this.clockNow();
         this.active = true;
 
         document.getElementById('violation-pill').classList.add('hidden');
@@ -2942,7 +2948,7 @@
         clearInterval(this.timer);
         this.timer = setInterval(() => {
           if (!this.active) return;
-          const elapsedSec = (Date.now() - this.itemStart) / 1000;
+          const elapsedSec = (this.clockNow() - this.itemStart) / 1000;
           this.itemTimeLeft = Math.max(0, this.itemBudgetSec - elapsedSec);
           const ceilSec = Math.ceil(this.itemTimeLeft);
           const tEl = document.getElementById('timer-display');
@@ -2988,7 +2994,7 @@
         this.audioReplaysLeft = 1;
         this.itemBudgetSec = this.getDomainBudgetSec(this.current.domain, b);
         this.itemTimeLeft = this.itemBudgetSec;
-        this.itemStart = Date.now();
+        this.itemStart = this.clockNow();
         this.renderQuestion();
       },
 
@@ -3214,7 +3220,7 @@
         clearTimeout(this.flashTimeout);
         const q = this.current;
         const ok = timedOut ? false : (q.type === 'corsi' || q.type === 'audio_span') ? this.selected === 0 : this.selected === q.answer;
-        const ms = timedOut ? this.itemBudgetSec * 1000 : (Date.now() - this.itemStart);
+        const ms = timedOut ? this.itemBudgetSec * 1000 : (this.clockNow() - this.itemStart);
         const secUsed = Math.min(this.itemBudgetSec, Math.max(0.5, ms / 1000));
         const p = 0.25 + 0.75 / (1 + Math.exp(-(this.theta - q.difficulty)));
         const baseStep = 0.45 * ((ok ? 1 : 0) - p);
@@ -3266,7 +3272,7 @@
         const adjTheta = Math.max(-2.4, Math.min(2.8, rawTheta));
         const iq = Math.round(100 + adjTheta * 15);
         const z = (iq - 100) / 15;
-        const elapsed = Math.max(1, Math.round((Date.now() - this.startTime) / 1000));
+        const elapsed = Math.max(1, Math.round((this.clockNow() - this.startTime) / 1000));
         const avgSec = (this.history.reduce((a, b) => a + b.sec, 0) / Math.max(1, this.history.length)).toFixed(1);
 
         const domScores = Paradigm54Engine.DOMAINS.map(d => {
