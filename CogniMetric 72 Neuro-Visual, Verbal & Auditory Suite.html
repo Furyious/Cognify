@@ -239,9 +239,9 @@
       <!-- Recent Performance Banner -->
       <div id="home-history-strip" class="hidden bg-slate-900/80 border border-slate-800 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-4 sm:gap-6">
-          <span class="text-slate-400">Peak Score: <strong id="home-best-iq" class="text-emerald-400 font-bold">—</strong></span>
+          <span class="text-slate-400">Peak Accuracy: <strong id="home-best-iq" class="text-emerald-400 font-bold">—</strong></span>
           <span class="text-slate-400">Completed Runs: <strong id="home-runs-count" class="text-white font-bold">0</strong></span>
-          <span class="text-slate-400">Latest Result: <strong id="home-last-iq" class="text-cyan-400 font-bold">—</strong></span>
+          <span class="text-slate-400">Latest Accuracy: <strong id="home-last-iq" class="text-cyan-400 font-bold">—</strong></span>
         </div>
         <button onclick="app.showLeaderboard()" class="font-semibold text-indigo-400 hover:text-indigo-300 transition">Full Trajectory →</button>
       </div>
@@ -254,7 +254,7 @@
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
               Your Run Rankings
             </h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">Your saved history only • experimental scores • compare matching session lengths</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Your saved history only • accuracy percentages • compare matching session lengths</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button data-home-lb="all" onclick="app.setHomeLeaderboardFilter('all')" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">All lengths*</button>
@@ -388,24 +388,19 @@
           <span id="integrity-badge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">✓ No focus-loss flags</span>
           <span id="ci-badge" class="inline-block px-3 py-1 rounded-full text-xs font-mono font-semibold bg-indigo-500/10 border border-indigo-500/30 text-indigo-300">Experimental score • not normed</span>
         </div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-cyan-400 mt-3">Experimental Reasoning Score</p>
-        <div id="result-iq" class="text-5xl sm:text-6xl font-black text-white my-1">100</div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-cyan-400 mt-3">Accuracy-Based Performance Score</p>
+        <div id="result-iq" class="text-5xl sm:text-6xl font-black text-white my-1">0%</div>
         <p id="result-classification" class="text-sm text-slate-300 mb-3"></p>
         <div id="speed-weighting-summary" class="max-w-xl mx-auto mb-5 px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 flex flex-wrap items-center justify-center gap-x-4 gap-y-1"></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
-            <div class="text-[11px] font-semibold uppercase text-slate-400 text-left mb-2">Illustrative score scale (not normed)</div>
-            <svg viewBox="0 0 300 110" class="w-full h-28 overflow-visible">
-              <path d="M 10 95 C 60 95, 95 15, 150 15 C 205 15, 240 95, 290 95" fill="none" stroke="#38bdf8" stroke-width="2.5" />
-              <path d="M 10 95 C 60 95, 95 15, 150 15 C 205 15, 240 95, 290 95 Z" fill="rgba(56,189,248,0.14)" />
-              <line x1="10" y1="95" x2="290" y2="95" stroke="#334155" />
-              <text x="80" y="107" fill="#64748b" font-size="9" text-anchor="middle">85</text>
-              <text x="150" y="107" fill="#64748b" font-size="9" text-anchor="middle">100</text>
-              <text x="220" y="107" fill="#64748b" font-size="9" text-anchor="middle">115</text>
-              <line id="bell-marker-line" x1="150" y1="15" x2="150" y2="95" stroke="#10b981" stroke-width="2" />
-              <circle id="bell-marker-dot" cx="150" cy="48" r="4" fill="#10b981" />
-            </svg>
+            <div class="text-[11px] font-semibold uppercase text-slate-400 text-left mb-2">Correct answers • 0–100%</div>
+            <div class="pt-5 pb-3">
+              <div class="h-3 rounded-full bg-slate-800 overflow-hidden"><div id="performance-score-bar" class="h-full rounded-full bg-cyan-400" style="width:0%"></div></div>
+              <div class="flex justify-between text-[10px] text-slate-500 mt-2"><span>0%</span><span>50%</span><span>100%</span></div>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-2">Descriptive accuracy only; not an IQ estimate or population percentile.</p>
           </div>
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
             <div class="text-[11px] font-semibold uppercase text-slate-400 text-left mb-1">Exploratory Domain Accuracy</div>
@@ -2934,7 +2929,7 @@
                 item_order: index + 1,
                 test_length: this.targetLength,
                 adaptive_context_theta: Number.isFinite(Number(h.q.difficulty)) ? Number(h.q.difficulty) : null,
-                scoring_version: 'cognify-72-v2'
+                scoring_version: 'cognify-72-v3'
               };
             }));
             const { error: researchError } = await this.supabaseClient
@@ -2960,12 +2955,12 @@
             .insert({
               attempt_id: attemptId,
               user_id: this.cloudUserId,
-              experimental_score: result.iq,
+              experimental_score: result.performanceScore,
               accuracy_percent: result.accTotal,
               average_response_seconds: Number(result.avgSec),
               domain_scores: result.domScores.map(d => ({ domain: d.id, name: d.name, accuracy: d.acc, item_count: d.count })),
               responses,
-              score_model_version: 'cognify-72-v2'
+              score_model_version: 'cognify-72-v3'
             });
           if (resultError) throw resultError;
           await this.loadCloudScores();
@@ -3070,8 +3065,8 @@
         try {
           const stored = this.getCombinedScores();
           const s = Array.isArray(stored) ? stored.filter(x => x && typeof x === 'object' && !Array.isArray(x) &&
-            x.score_model_version === 'cognify-72-v2' &&
-            Number.isInteger(Number(x.iq_score)) && Number(x.iq_score) >= 0 && Number(x.iq_score) <= 300 &&
+            x.score_model_version === 'cognify-72-v3' &&
+            Number.isInteger(Number(x.iq_score)) && Number(x.iq_score) >= 0 && Number(x.iq_score) <= 100 &&
             Number.isInteger(Number(x.total_items)) && (Number(x.total_items) === 16 || Number(x.total_items) === 32) &&
             Number.isFinite(Number(x.accuracy)) && Number(x.accuracy) >= 0 && Number(x.accuracy) <= 100 &&
             (x.duration_sec == null || (Number.isFinite(Number(x.duration_sec)) && Number(x.duration_sec) >= 0 && Number(x.duration_sec) <= 86400)) &&
@@ -3079,9 +3074,9 @@
           const el = document.getElementById('home-history-strip');
           if (s.length) {
             el.classList.remove('hidden');
-            document.getElementById('home-best-iq').textContent = Math.max(...s.map(x => Number(x.iq_score))) + ' score';
+            document.getElementById('home-best-iq').textContent = Math.max(...s.map(x => Number(x.iq_score))) + '%';
             document.getElementById('home-runs-count').textContent = s.length;
-            document.getElementById('home-last-iq').textContent = Number(s[0].iq_score) + ' score';
+            document.getElementById('home-last-iq').textContent = Number(s[0].iq_score) + '%';
           } else {
             el.classList.add('hidden');
           }
@@ -3116,8 +3111,8 @@
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[ch]);
         scores = Array.isArray(scores) ? scores.filter(s => s && typeof s === 'object' && !Array.isArray(s) &&
-          s.score_model_version === 'cognify-72-v2' &&
-          Number.isInteger(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 300 &&
+          s.score_model_version === 'cognify-72-v3' &&
+          Number.isInteger(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 100 &&
           Number.isInteger(Number(s.total_items)) && (Number(s.total_items) === 16 || Number(s.total_items) === 32) &&
           Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100 &&
           (s.duration_sec == null || (Number.isFinite(Number(s.duration_sec)) && Number(s.duration_sec) >= 0 && Number(s.duration_sec) <= 86400)) &&
@@ -3157,7 +3152,7 @@
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-sm font-black text-indigo-300 font-mono">${safeText(Number(s.iq_score))} score</div>
+                <div class="text-sm font-black text-indigo-300 font-mono">${safeText(Number(s.iq_score))}% accuracy</div>
                 <div class="text-[10px] font-mono text-slate-500">${safeText(Number(s.total_items))} items</div>
               </div>
             </div>
@@ -3655,13 +3650,12 @@
         clearInterval(this.timer);
         clearTimeout(this.flashTimeout);
 
+        const accuracyPercent = Math.round((this.history.filter(h => h.ok).length / Math.max(1, this.history.length)) * 100);
+        const performanceScore = accuracyPercent;
         const timeoutCount = this.history.filter(h => h.timedOut).length;
         const verified = !this.drillDomain && this.tabSwitches === 0;
 
-        // Use the same bounded ability estimate that drove adaptive item selection.
-        const adjTheta = Math.max(-2.4, Math.min(2.8, this.theta));
-        const iq = Math.round(100 + adjTheta * 15);
-        const z = (iq - 100) / 15;
+        // No calibrated item parameters or population norms exist yet. Report observed accuracy only.
         const elapsed = Math.max(1, Math.round((this.clockNow() - this.startTime) / 1000));
         const avgSec = (this.history.reduce((a, b) => a + b.sec, 0) / Math.max(1, this.history.length)).toFixed(1);
 
@@ -3691,11 +3685,11 @@
         }
 
         const ciBadge = document.getElementById('ci-badge');
-        if (ciBadge) ciBadge.textContent = 'Experimental score • not normed';
+        if (ciBadge) ciBadge.textContent = 'Accuracy only • not an IQ score';
 
-        document.getElementById('result-iq').textContent = iq;
-        const tier = 'Experimental range';
-        document.getElementById('result-classification').textContent = `Experimental index • ${this.history.length} Items`;
+        document.getElementById('result-iq').textContent = `${performanceScore}%`;
+        const tier = 'Accuracy-based performance';
+        document.getElementById('result-classification').textContent = `Correct answers • ${this.history.length} items • not an IQ score`;
 
         document.getElementById('speed-weighting-summary').innerHTML = `
           <span>Response Pace: <strong class="text-cyan-300">${avgSec}s/item</strong></span>
@@ -3704,10 +3698,8 @@
           ${timeoutCount ? `<span>•</span><span class="text-rose-400 font-semibold">${timeoutCount} Timed Out</span>` : ''}
         `;
 
-        const x = Math.max(20, Math.min(280, 150 + z * 45));
-        document.getElementById('bell-marker-line').setAttribute('x1', x);
-        document.getElementById('bell-marker-line').setAttribute('x2', x);
-        document.getElementById('bell-marker-dot').setAttribute('cx', x);
+        const scoreBar = document.getElementById('performance-score-bar');
+        if (scoreBar) scoreBar.style.width = `${performanceScore}%`;
 
         const cx = 120, cy = 82, r = 46;
         const n = domScores.length;
@@ -3769,7 +3761,7 @@
         }).join('');
 
         const name = document.getElementById('player-name-input').value.trim() || 'Candidate';
-        const accTotal = Math.round((this.history.filter(h => h.ok).length / Math.max(1, this.history.length)) * 100);
+        const accTotal = accuracyPercent;
         const completed = this.history.length === this.targetLength;
         const ranked = completed && !this.drillDomain;
         if (!completed) {
@@ -3779,7 +3771,7 @@
         }
         this.lastCert = {
           name,
-          iq,
+          iq: performanceScore,
           tier,
           verified,
           completed,
@@ -3799,13 +3791,13 @@
             scores.unshift({
               id: this.sessionId,
               name,
-              iq_score: iq,
+              iq_score: performanceScore,
               accuracy: accTotal,
               duration_sec: elapsed,
               avg_sec: Number(avgSec),
               total_items: this.history.length,
               status: verified ? 'No focus-loss flags' : 'Flagged',
-              score_model_version: 'cognify-72-v2',
+              score_model_version: 'cognify-72-v3',
               date: new Date().toLocaleDateString()
             });
             localStorage.setItem('cm_54_scores', JSON.stringify(scores.slice(0, 50)));
@@ -3816,7 +3808,7 @@
         if (this.cloudUserId) {
           const cloudStatus = document.getElementById('cloud-save-status');
           if (cloudStatus) cloudStatus.textContent = 'Saving result to your account…';
-          this.saveCloudResult({ iq, accTotal, avgSec, elapsed, domScores, completed: this.history.length === this.targetLength });
+          this.saveCloudResult({ performanceScore, accTotal, avgSec, elapsed, domScores, completed: this.history.length === this.targetLength });
         }
       },
 
@@ -3830,7 +3822,7 @@
       copyResultSummary() {
         if (!this.lastCert) return;
         const c = this.lastCert;
-        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (experimental, non-standardized) | ${!c.completed ? 'INCOMPLETE / NOT RANKED' : c.ranked ? 'Completed / leaderboard eligible' : 'Completed / unranked sprint'} | Response Pace: ${c.avgSec}s/item | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
+        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq}% accuracy (not an IQ score) | ${!c.completed ? 'INCOMPLETE / NOT RANKED' : c.ranked ? 'Completed / leaderboard eligible' : 'Completed / unranked sprint'} | Response Pace: ${c.avgSec}s/item | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).catch(() => {});
         }
@@ -3860,7 +3852,7 @@
 
         ctx.fillStyle = '#38bdf8';
         ctx.font = 'bold 14px Inter, sans-serif';
-        ctx.fillText('COGNIMETRIC 72 • PSYCHOMETRIC LABORATORY REPORT', 54, 68);
+        ctx.fillText('COGNIMETRIC 72 • PERFORMANCE REPORT', 54, 68);
 
         ctx.fillStyle = '#f8fafc';
         ctx.font = '900 34px Inter, sans-serif';
@@ -3878,11 +3870,11 @@
 
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 72px Inter, sans-serif';
-        ctx.fillText(`${c.iq} score`, 84, 275);
+        ctx.fillText(`${c.iq}% accuracy`, 84, 275);
 
         ctx.fillStyle = '#34d399';
         ctx.font = 'bold 16px Inter, sans-serif';
-        ctx.fillText(`Experimental, non-standardized result`, 84, 315);
+        ctx.fillText(`Accuracy-based performance • not an IQ score`, 84, 315);
 
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '14px Inter, sans-serif';
@@ -3893,10 +3885,10 @@
         ctx.fillStyle = '#64748b';
         ctx.font = '12px Inter, sans-serif';
         ctx.fillText(!c.completed ? 'INCOMPLETE SESSION • NOT RANKED' : c.ranked ? 'COMPLETED ASSESSMENT • EXPERIMENTAL RESULT' : 'COMPLETED DOMAIN SPRINT • UNRANKED', 54, 460);
-        ctx.fillText(`Experimental reasoning score • Issued ${new Date().toLocaleDateString()}`, 54, 482);
+        ctx.fillText(`Descriptive accuracy only • Issued ${new Date().toLocaleDateString()}`, 54, 482);
 
         const link = document.createElement('a');
-        link.download = `CogniMetric-${c.name.replace(/\s+/g, '_')}-${c.iq}score.png`;
+        link.download = `CogniMetric-${c.name.replace(/\s+/g, '_')}-${c.iq}pct.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
       },
@@ -3960,12 +3952,12 @@
           const mean = Math.round(ranked.reduce((a, b) => a + b.iq_score, 0) / ranked.length);
           summaryEl.innerHTML = `
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
-              <div class="text-[10px] uppercase text-slate-500">Peak Score</div>
-              <div class="text-lg font-black text-emerald-400">${peak} score</div>
+              <div class="text-[10px] uppercase text-slate-500">Peak Accuracy</div>
+              <div class="text-lg font-black text-emerald-400">${peak}%</div>
             </div>
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
-              <div class="text-[10px] uppercase text-slate-500">Cohort Mean</div>
-              <div class="text-lg font-black text-white">${mean} score</div>
+              <div class="text-[10px] uppercase text-slate-500">Mean Accuracy</div>
+              <div class="text-lg font-black text-white">${mean}%</div>
             </div>
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
               <div class="text-[10px] uppercase text-slate-500">Logged Runs</div>
