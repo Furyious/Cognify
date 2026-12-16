@@ -3276,7 +3276,7 @@
           ok,
           timedOut,
           flagged: this.flagged,
-          sec: Math.max(1, Math.round(secUsed)),
+          sec: Math.round(secUsed * 10) / 10,
           budgetSec: this.itemBudgetSec,
           baseStep,
           weightedStep,
