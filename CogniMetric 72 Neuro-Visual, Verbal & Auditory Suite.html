@@ -3313,8 +3313,10 @@
         });
 
         const sufficientlySampled = domScores.every(d => d.count >= 3);
-        const weakest = sufficientlySampled
-          ? [...domScores].sort((a, b) => a.acc - b.acc)[0]
+        const recommendationDomains = domScores.filter(d => this.soundEnabled || d.id !== 'D8');
+        const recommendationSampled = recommendationDomains.length > 0 && recommendationDomains.every(d => d.count >= 3);
+        const weakest = recommendationSampled
+          ? [...recommendationDomains].sort((a, b) => a.acc - b.acc)[0]
           : null;
         this.weakestDomainId = weakest ? weakest.id : null;
 
