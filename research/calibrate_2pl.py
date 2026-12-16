@@ -116,6 +116,7 @@ def calibrate(matrix: np.ndarray, item_ids: list[str], min_n: int,
 
     converged = False
     iterations = 0
+    item_optimizer_success = {j: True for j in eligible}
     for iteration in range(max_iterations):
         iterations = iteration + 1
         log_posterior = np.tile(log_prior, (n_people, 1))
@@ -158,7 +159,9 @@ def calibrate(matrix: np.ndarray, item_ids: list[str], min_n: int,
                 bounds=[(math.log(0.2), math.log(3.0)), (-4.0, 4.0)],
                 options={"maxiter": 100, "ftol": 1e-10},
             )
-            if not fit.success and not np.isfinite(fit.fun):
+            if not fit.success:
+                item_optimizer_success[j] = False
+            if not np.isfinite(fit.fun):
                 continue
             new_a = math.exp(float(fit.x[0]))
             new_b = float(fit.x[1])
@@ -174,7 +177,7 @@ def calibrate(matrix: np.ndarray, item_ids: list[str], min_n: int,
         a, b = params[j]
         at_boundary = a <= 0.205 or a >= 2.995 or abs(b) >= 3.995
         status = (
-            "review_required_nonconvergence" if not converged
+            "review_required_nonconvergence" if not converged or not item_optimizer_success[j]
             else "review_required_boundary_estimate" if at_boundary
             else "calibrated_2pl"
         )
