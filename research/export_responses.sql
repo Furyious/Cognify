@@ -3,6 +3,7 @@
 select
   attempt_id::text,
   item_family_id,
+  item_template_id,
   item_variant_id,
   is_correct,
   response_time_ms
