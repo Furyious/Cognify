@@ -24,3 +24,8 @@ jobs:
         run: python -m py_compile research/calibrate_2pl.py research/test_calibrate_2pl.py
       - name: Run synthetic calibration tests
         run: python -m unittest discover -s research -p "test_*.py" -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Audit generated item repeatability across all 72 paradigms
+        run: node research/audit_generator_variants.js "CogniMetric 72 Neuro-Visual, Verbal & Auditory Suite.html"
