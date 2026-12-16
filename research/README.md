@@ -34,7 +34,8 @@ select
   attempt_id::text,
   item_family_id,
   item_variant_id,
-  is_correct
+  is_correct,
+  response_time_ms
 from public.cognify_research_responses
 where scoring_version = 'cognify-72-v2'
 order by attempt_id, item_order;
@@ -52,6 +53,7 @@ python research/calibrate_2pl.py opted-in-responses.csv --output-prefix build/co
 ```
 
 The script:
+- Produces descriptive paradigm-family summaries separately from exact-variant calibration diagnostics.
 - Fits a 2-parameter logistic model using marginal maximum likelihood with EM and a standard-normal ability prior.
 - Keeps exact generated variants separate.
 - Requires at least 200 responses per variant and at least 20 correct and 20 incorrect responses.
