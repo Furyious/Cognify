@@ -172,7 +172,12 @@ def calibrate(matrix: np.ndarray, item_ids: list[str], min_n: int,
     output: list[dict] = []
     for j in eligible:
         a, b = params[j]
-        status = "calibrated_2pl" if converged else "review_required_nonconvergence"
+        at_boundary = a <= 0.205 or a >= 2.995 or abs(b) >= 3.995
+        status = (
+            "review_required_nonconvergence" if not converged
+            else "review_required_boundary_estimate" if at_boundary
+            else "calibrated_2pl"
+        )
         output.append({
             "item_variant_id": item_ids[j],
             "discrimination_a": round(float(a), 6),
@@ -197,8 +202,8 @@ def calibrate(matrix: np.ndarray, item_ids: list[str], min_n: int,
 
 def main() -> int:
     args = parse_args()
-    if args.min_responses < 50:
-        raise ValueError("--min-responses cannot be below 50 for this calibration workflow.")
+    if args.min_responses < MIN_RESPONSES:
+        raise ValueError(f"--min-responses cannot be below the research pilot gate of {MIN_RESPONSES}.")
     data, item_ids, matrix = load_response_matrix(args.input_csv)
     parameters, diagnostics = calibrate(
         matrix, item_ids, args.min_responses, args.max_iterations,
