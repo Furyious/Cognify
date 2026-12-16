@@ -2774,7 +2774,7 @@
         })[ch]);
         scores = Array.isArray(scores) ? scores.filter(s => s && typeof s === 'object' && !Array.isArray(s) &&
           Number.isFinite(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 300 &&
-          Number.isInteger(Number(s.total_items)) && Number(s.total_items) >= 1 && Number(s.total_items) <= 72 &&
+          Number.isInteger(Number(s.total_items)) && (Number(s.total_items) === 16 || Number(s.total_items) === 32) &&
           (s.accuracy == null || (Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100)) &&
           (s.duration_sec == null || (Number.isFinite(Number(s.duration_sec)) && Number(s.duration_sec) >= 0 && Number(s.duration_sec) <= 86400)) &&
           (s.avg_sec == null || (Number.isFinite(Number(s.avg_sec)) && Number(s.avg_sec) >= 0 && Number(s.avg_sec) <= 3600))) : [];
@@ -3564,7 +3564,7 @@
         })[ch]);
         scores = Array.isArray(scores) ? scores.filter(s => s && typeof s === 'object' && !Array.isArray(s) &&
           Number.isFinite(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 300 &&
-          Number.isInteger(Number(s.total_items)) && Number(s.total_items) >= 1 && Number(s.total_items) <= 72 &&
+          Number.isInteger(Number(s.total_items)) && (Number(s.total_items) === 16 || Number(s.total_items) === 32) &&
           (s.accuracy == null || (Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100)) &&
           (s.duration_sec == null || (Number.isFinite(Number(s.duration_sec)) && Number(s.duration_sec) >= 0 && Number(s.duration_sec) <= 86400)) &&
           (s.avg_sec == null || (Number.isFinite(Number(s.avg_sec)) && Number(s.avg_sec) >= 0 && Number(s.avg_sec) <= 3600))) : [];
