@@ -3223,11 +3223,9 @@
         if (this.tabSwitches >= 3) this.finishTest();
       },
 
-      getDomainBudgetSec(domainId, b) {
-        const baseMap = { D1: 36, D2: 32, D3: 32, D4: 26, D5: 36, D6: 32, D7: 26, D8: 34 };
-        const base = baseMap[domainId] || 30;
-        const diffAdj = Math.round(b * 2);
-        return Math.max(22, Math.min(44, base + diffAdj));
+      getDomainBudgetSec() {
+        // Keep the assessment pace consistent: every question gets 10 seconds.
+        return 10;
       },
 
       pickAdaptiveNextPid() {
