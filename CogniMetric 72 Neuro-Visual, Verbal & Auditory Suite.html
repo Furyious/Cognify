@@ -2905,7 +2905,7 @@
               response_time_ms: Math.max(0, Math.round(Number(h.sec || 0) * 1000)),
               item_order: index + 1,
               test_length: this.targetLength,
-              presented_difficulty: Number.isFinite(Number(h.q.difficulty)) ? Number(h.q.difficulty) : null,
+              adaptive_context_theta: Number.isFinite(Number(h.q.difficulty)) ? Number(h.q.difficulty) : null,
               scoring_version: 'cognify-72-v2'
             }));
             const { error: researchError } = await this.supabaseClient
