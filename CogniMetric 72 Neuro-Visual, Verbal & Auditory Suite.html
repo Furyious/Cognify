@@ -2909,6 +2909,7 @@
               score_model_version: 'cognify-72-v1'
             });
           if (resultError) throw resultError;
+          await this.loadCloudScores();
           const status = document.getElementById('cloud-save-status');
           if (status) status.textContent = '✓ Result securely saved to your account.';
         } catch (error) {
@@ -2992,18 +2993,15 @@
       },
 
       getCombinedScores() {
+        // A signed-in account must never inherit another person's browser-local history.
+        // Cloud records are scoped by Supabase RLS to the authenticated user.
+        if (this.cloudUserId) return Array.isArray(this.cloudScores) ? this.cloudScores : [];
         let localScores = [];
         try {
           const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
           localScores = Array.isArray(stored) ? stored : [];
         } catch (e) {}
-        const combined = new Map();
-        this.cloudScores.forEach(score => combined.set(String(score.id), score));
-        localScores.forEach(score => {
-          const key = score && score.id ? String(score.id) : '';
-          if (!key || !combined.has(key)) combined.set(key || 'local-' + combined.size, score);
-        });
-        return Array.from(combined.values());
+        return localScores;
       },
 
       refreshStrip() {
