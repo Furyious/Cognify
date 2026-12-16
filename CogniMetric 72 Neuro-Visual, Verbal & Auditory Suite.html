@@ -2719,13 +2719,16 @@
 
       refreshStrip() {
         try {
-          const s = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+          const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+          const s = Array.isArray(stored) ? stored.filter(x => x && typeof x === 'object' && !Array.isArray(x) &&
+            Number.isFinite(Number(x.iq_score)) && Number(x.iq_score) >= 0 && Number(x.iq_score) <= 300 &&
+            Number.isInteger(Number(x.total_items)) && Number(x.total_items) >= 1 && Number(x.total_items) <= 72) : [];
           const el = document.getElementById('home-history-strip');
           if (s.length) {
             el.classList.remove('hidden');
-            document.getElementById('home-best-iq').textContent = Math.max(...s.map(x => x.iq_score)) + ' score';
+            document.getElementById('home-best-iq').textContent = Math.max(...s.map(x => Number(x.iq_score))) + ' score';
             document.getElementById('home-runs-count').textContent = s.length;
-            document.getElementById('home-last-iq').textContent = s[0].iq_score+ ' score';
+            document.getElementById('home-last-iq').textContent = Number(s[0].iq_score) + ' score';
           } else {
             el.classList.add('hidden');
           }
@@ -2752,7 +2755,8 @@
         if (!listEl) return;
         let scores = [];
         try {
-          scores = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+          const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+          scores = Array.isArray(stored) ? stored : [];
         } catch (e) {}
 
         if (this.homeLbLengthFilter !== 'all') {
@@ -2763,10 +2767,12 @@
         const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[ch]);
-        scores = scores.filter(s => s && typeof s === 'object' &&
-          Number.isFinite(Number(s.iq_score)) &&
-          Number.isFinite(Number(s.total_items)) &&
-          Number(s.total_items) > 0);
+        scores = Array.isArray(scores) ? scores.filter(s => s && typeof s === 'object' && !Array.isArray(s) &&
+          Number.isFinite(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 300 &&
+          Number.isInteger(Number(s.total_items)) && Number(s.total_items) >= 1 && Number(s.total_items) <= 72 &&
+          (s.accuracy == null || (Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100)) &&
+          (s.duration_sec == null || (Number.isFinite(Number(s.duration_sec)) && Number(s.duration_sec) >= 0 && Number(s.duration_sec) <= 86400)) &&
+          (s.avg_sec == null || (Number.isFinite(Number(s.avg_sec)) && Number(s.avg_sec) >= 0 && Number(s.avg_sec) <= 3600))) : [];
         const ranked = [...scores].sort((a, b) => Number(b.iq_score) - Number(a.iq_score));
 
         if (!ranked.length) {
@@ -3500,17 +3506,20 @@
       showLeaderboard() {
         let scores = [];
         try {
-          scores = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+          const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+          scores = Array.isArray(stored) ? stored : [];
         } catch (e) {}
 
         // Local browser records are user-editable and must never be trusted as HTML.
         const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[ch]);
-        scores = scores.filter(s => s && typeof s === 'object' &&
-          Number.isFinite(Number(s.iq_score)) &&
-          Number.isFinite(Number(s.total_items)) &&
-          Number(s.total_items) > 0);
+        scores = Array.isArray(scores) ? scores.filter(s => s && typeof s === 'object' && !Array.isArray(s) &&
+          Number.isFinite(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 300 &&
+          Number.isInteger(Number(s.total_items)) && Number(s.total_items) >= 1 && Number(s.total_items) <= 72 &&
+          (s.accuracy == null || (Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100)) &&
+          (s.duration_sec == null || (Number.isFinite(Number(s.duration_sec)) && Number(s.duration_sec) >= 0 && Number(s.duration_sec) <= 86400)) &&
+          (s.avg_sec == null || (Number.isFinite(Number(s.avg_sec)) && Number(s.avg_sec) >= 0 && Number(s.avg_sec) <= 3600))) : [];
         if (this.verifiedOnly) scores = scores.filter(s => s.status === 'No focus-loss flags' || s.status === 'Verified');
         if (this.lbLengthFilter !== 'all') {
           scores = scores.filter(s => Number(s.total_items || 16) === Number(this.lbLengthFilter));
