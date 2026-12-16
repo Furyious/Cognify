@@ -253,8 +253,8 @@
             <p class="text-[11px] text-slate-400 mt-0.5">Ranked by experimental score estimate across Quick & Full runs</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button data-home-lb="all" onclick="app.setHomeLeaderboardFilter('all')" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-indigo-600/20 border-indigo-500 text-white transition">All</button>
-            <button data-home-lb="16" onclick="app.setHomeLeaderboardFilter(16)" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">Quick (8m)</button>
+            <button data-home-lb="all" onclick="app.setHomeLeaderboardFilter('all')" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">All lengths*</button>
+            <button data-home-lb="16" onclick="app.setHomeLeaderboardFilter(16)" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-indigo-600/20 border-indigo-500 text-white transition">Quick (8m)</button>
             <button data-home-lb="32" onclick="app.setHomeLeaderboardFilter(32)" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">Full (15m)</button>
           </div>
         </div>
@@ -468,8 +468,8 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <button data-lb-len="all" onclick="app.setLeaderboardLengthFilter('all')" class="lb-len-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border bg-indigo-600/20 border-indigo-500 text-white transition">All Runs</button>
-          <button data-lb-len="16" onclick="app.setLeaderboardLengthFilter(16)" class="lb-len-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">Quick (8m)</button>
+          <button data-lb-len="all" onclick="app.setLeaderboardLengthFilter('all')" class="lb-len-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">All lengths*</button>
+          <button data-lb-len="16" onclick="app.setLeaderboardLengthFilter(16)" class="lb-len-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border bg-indigo-600/20 border-indigo-500 text-white transition">Quick (8m)</button>
           <button data-lb-len="32" onclick="app.setLeaderboardLengthFilter(32)" class="lb-len-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">Full (15m)</button>
         </div>
         <div id="leaderboard-summary" class="grid grid-cols-3 gap-2.5 text-center"></div>
@@ -480,6 +480,7 @@
           </div>
           <svg id="history-trend-svg" viewBox="0 0 360 88" class="w-full h-24 overflow-visible"></svg>
         </div>
+        <p class="text-[10px] text-slate-500">*All lengths combines 16- and 32-question runs; those scores are not directly comparable. Rankings are private to this account or this browser, not a global verified leaderboard.</p>
         <div id="leaderboard-list" class="divide-y divide-slate-800/80"></div>
       </div>
     </section>
