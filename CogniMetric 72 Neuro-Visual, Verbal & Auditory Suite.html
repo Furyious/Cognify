@@ -2788,7 +2788,7 @@
                     <span>•</span>
                     <span>${s.accuracy}% acc</span>
                     <span>•</span>
-                    <span class="${s.status === 'Verified' ? 'text-emerald-400' : 'text-amber-400'}">${s.status}</span>
+                    <span class="${(s.status === 'Verified' || s.status === 'No focus-loss flags') ? 'text-emerald-400' : 'text-amber-400'}">${s.status}</span>
                   </div>
                 </div>
               </div>
@@ -3521,7 +3521,7 @@
         ctx.fillText(`Experimental, non-standardized reasoning score • Issued ${new Date().toLocaleDateString()}`, 54, 482);
 
         const link = document.createElement('a');
-        link.download = `CogniMetric-${c.name.replace(/\s+/g, '_')}-${c.iq}IQ.png`;
+        link.download = `CogniMetric-${c.name.replace(/\s+/g, '_')}-${c.iq}score.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
       },
@@ -3631,7 +3631,7 @@
                   </div>
                 </div>
                 <div class="text-right shrink-0">
-                  <div class="text-base font-black text-indigo-300 font-mono">${s.iq_score} IQ</div>
+                  <div class="text-base font-black text-indigo-300 font-mono">${s.iq_score} score</div>
                   <div class="text-[10px] font-mono text-slate-400">Bound: ${bound} • ${s.date}</div>
                 </div>
               </div>
