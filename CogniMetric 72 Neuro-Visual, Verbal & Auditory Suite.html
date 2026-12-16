@@ -3316,7 +3316,7 @@
         const weakest = sufficientlySampled
           ? [...domScores].sort((a, b) => a.acc - b.acc)[0]
           : null;
-        this.weakestDomainId = weakest ? weakest.id : 'D1';
+        this.weakestDomainId = weakest ? weakest.id : null;
 
         const badge = document.getElementById('integrity-badge');
         if (this.drillDomain) {
