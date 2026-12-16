@@ -38,8 +38,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-iterations", type=int, default=300)
     parser.add_argument("--tolerance", type=float, default=1e-4)
     parser.add_argument("--quadrature-points", type=int, default=41)
-    parser.add_argument("--group-by", choices=("variant", "family"), default="variant",
-                        help="variant is strict exact-item calibration; family is exploratory only and must never feed production scoring")
+    parser.add_argument("--group-by", choices=("variant", "family", "template"), default="variant",
+                        help="variant is exact generated-item analysis; family and template modes are exploratory only and must never feed production scoring")
     return parser.parse_args()
 
 
@@ -50,6 +50,8 @@ def logistic_probability(theta: np.ndarray, a: float, b: float) -> np.ndarray:
 def load_response_matrix(path: Path, group_by: str = "variant") -> tuple[pd.DataFrame, list[str], np.ndarray]:
     data = pd.read_csv(path, dtype={"attempt_id": str, "item_family_id": str, "item_variant_id": str})
     required = {"attempt_id", "item_family_id", "item_variant_id", "is_correct"}
+    if group_by == "template":
+        required.add("item_template_id")
     missing = required - set(data.columns)
     if missing:
         raise ValueError(f"Missing required CSV columns: {', '.join(sorted(missing))}")
@@ -62,9 +64,7 @@ def load_response_matrix(path: Path, group_by: str = "variant") -> tuple[pd.Data
     if truth.isna().any():
         raise ValueError("is_correct must contain only true/false or 1/0 values.")
     data["is_correct"] = truth.astype(float)
-    if data.duplicated(["attempt_id", "item_variant_id"]).any():
-        raise ValueError("Duplicate attempt_id + item_variant_id rows found.")
-    # Exact-variant mode is the only mode that can produce candidate item parameters.
+    # Exact variants, reviewed templates, and paradigm families are separate analysis grains.
     # Family mode is exploratory because generated variants may differ in difficulty.
     if group_by == "variant":
         key = "item_variant_id"
@@ -73,8 +73,15 @@ def load_response_matrix(path: Path, group_by: str = "variant") -> tuple[pd.Data
             raise ValueError("A generated variant ID maps to more than one paradigm family.")
     elif group_by == "family":
         key = "item_family_id"
+    elif group_by == "template":
+        key = "item_template_id"
+        template_families = data.groupby(key)["item_family_id"].nunique()
+        if template_families.gt(1).any():
+            raise ValueError("A template ID maps to more than one paradigm family.")
+        if not data[key].astype(str).str.match(r"^p[1-9][0-9]?_[a-z0-9_]+_v1$").all():
+            raise ValueError("Invalid or unclassified item_template_id values found.")
     else:
-        raise ValueError("group_by must be 'variant' or 'family'.")
+        raise ValueError("group_by must be 'variant', 'family', or 'template'.")
     if data.duplicated(["attempt_id", key]).any():
         raise ValueError(f"Duplicate attempt_id + {key} rows found.")
     matrix = data.pivot(index="attempt_id", columns=key, values="is_correct")
@@ -232,6 +239,19 @@ def main() -> int:
         for row in diagnostics:
             row["item_family_id"] = row.pop("item_variant_id")
             row["parameter_level"] = "family_exploratory"
+    elif args.group_by == "template":
+        template_family_map = data.drop_duplicates("item_template_id").set_index("item_template_id")["item_family_id"].to_dict()
+        for row in parameters:
+            template_id = row.pop("item_variant_id")
+            row["item_template_id"] = template_id
+            row["item_family_id"] = template_family_map[template_id]
+            row["calibration_status"] = "exploratory_template_only_not_production"
+            row["parameter_level"] = "template_exploratory"
+        for row in diagnostics:
+            template_id = row.pop("item_variant_id")
+            row["item_template_id"] = template_id
+            row["item_family_id"] = template_family_map.get(template_id)
+            row["parameter_level"] = "template_exploratory"
     else:
         for row in parameters:
             row["item_family_id"] = family_map[row["item_variant_id"]]
@@ -264,9 +284,9 @@ def main() -> int:
             "method": "2PL marginal maximum likelihood via EM",
             "prior": "standard_normal",
             "discrimination_constant_D": D,
-            "min_responses_per_variant": args.min_responses,
+            "min_responses_per_group": args.min_responses,
             "parameters": parameters,
-            "warning": ("Family-level fits are exploratory and must not be treated as item parameters. " if args.group_by == "family" else "") + "Do not convert theta to IQ or percentiles without independent population norming and validation."
+            "warning": ("Family-level fits are exploratory and must not be treated as item parameters. " if args.group_by == "family" else "Template-level fits are exploratory and must not be treated as item parameters. " if args.group_by == "template" else "") + "Do not convert theta to IQ or percentiles without independent population norming and validation."
         }, handle, indent=2)
     print(json.dumps({
         "model": MODEL,
