@@ -172,8 +172,8 @@
                 ⏱
               </div>
               <div>
-                <div class="text-xs font-bold text-white">Speed-Weighted Score</div>
-                <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Per-question countdown timers reward sharp solves and penalize stalls.</p>
+                <div class="text-xs font-bold text-white">Timed Response Tracking</div>
+                <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Per-question countdowns keep sessions moving; pace is recorded separately from score.</p>
               </div>
             </div>
             <div class="bg-slate-950/75 border border-slate-800/90 rounded-2xl p-3.5 flex items-start gap-3">
@@ -3254,7 +3254,6 @@
         clearInterval(this.timer);
         clearTimeout(this.flashTimeout);
 
-        const fastCount = this.history.filter(h => h.fast).length;
         const timeoutCount = this.history.filter(h => h.timedOut).length;
         const verified = !this.drillDomain && this.tabSwitches === 0;
 
