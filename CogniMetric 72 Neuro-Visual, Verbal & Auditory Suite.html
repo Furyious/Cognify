@@ -2904,7 +2904,15 @@
                 if (Array.isArray(value)) return value.map(canonicalize);
                 if (value && typeof value === 'object') {
                   return Object.keys(value).filter(key => key !== 'uid' && key !== 'difficulty').sort()
-                    .reduce((out, key) => { out[key] = canonicalize(value[key]); return out; }, {});
+                    .reduce((out, key) => {
+                      const normalized = canonicalize(value[key]);
+                      // Multiple-choice option order is shuffled; normalize it so the
+                      // same stimulus/options do not fragment into separate item variants.
+                      out[key] = key === 'options' && Array.isArray(normalized)
+                        ? normalized.slice().sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+                        : normalized;
+                      return out;
+                    }, {});
                 }
                 return value;
               };
