@@ -2761,9 +2761,7 @@
         }
 
         const ranked = [...scores].sort((a, b) => {
-          const aBound = a.iq_score - 0.5 * (a.sem || 7);
-          const bBound = b.iq_score - 0.5 * (b.sem || 7);
-          return bBound - aBound;
+          return b.iq_score - a.iq_score;
         });
 
         if (!ranked.length) {
@@ -2775,7 +2773,6 @@
         const top5 = ranked.slice(0, 5);
         if (footerEl) footerEl.textContent = `Showing top ${top5.length} of ${ranked.length} recorded run${ranked.length === 1 ? '' : 's'}`;
         listEl.innerHTML = top5.map((s, idx) => {
-          const bound = Math.round(s.iq_score - 0.5 * (s.sem || 7));
           const medal = idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-300' : idx === 2 ? 'text-amber-600' : 'text-slate-500';
           return `
             <div class="py-2.5 flex items-center justify-between gap-3">
@@ -2794,7 +2791,7 @@
               </div>
               <div class="text-right shrink-0">
                 <div class="text-sm font-black text-indigo-300 font-mono">${s.iq_score} score</div>
-                <div class="text-[10px] font-mono text-slate-500">Bound ${bound}</div>
+                <div class="text-[10px] font-mono text-slate-500">${s.total_items} items</div>
               </div>
             </div>
           `;
@@ -3612,7 +3609,6 @@
           }
 
           listEl.innerHTML = ranked.map((s, idx) => {
-            const bound = Math.round(s.iq_score - 0.5 * (s.sem || 7));
             return `
               <div class="py-3.5 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -3632,7 +3628,7 @@
                 </div>
                 <div class="text-right shrink-0">
                   <div class="text-base font-black text-indigo-300 font-mono">${s.iq_score} score</div>
-                  <div class="text-[10px] font-mono text-slate-400">Bound: ${bound} • ${s.date}</div>
+                  <div class="text-[10px] font-mono text-slate-400">${s.total_items} items • ${s.date}</div>
                 </div>
               </div>
             `;
