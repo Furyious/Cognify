@@ -324,7 +324,7 @@
             <span id="question-counter" class="font-bold text-white">Item 1 / 28</span>
             <span id="question-domain" class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-semibold">Domain 1</span>
             <span id="rule-tag" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[11px]">#1 Raven Matrix</span>
-            <span id="difficulty-badge" class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 font-mono text-[11px] text-emerald-400">100 ± 15 IQ</span>
+            <span id="difficulty-badge" class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 font-mono text-[11px] text-emerald-400">Experimental index</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span id="drill-pill" class="hidden px-2 py-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">Domain Sprint</span>
@@ -471,7 +471,7 @@
         <div id="leaderboard-summary" class="grid grid-cols-3 gap-2.5 text-center"></div>
         <div id="history-trend-card" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-2">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-slate-200">Session Trajectory (IQ & Speed Impact)</span>
+            <span class="font-bold text-slate-200">Session Trajectory (Score & Speed Adjustment)</span>
             <span id="trend-delta-label" class="font-mono text-[11px] text-cyan-400">Chronological Runs</span>
           </div>
           <svg id="history-trend-svg" viewBox="0 0 360 88" class="w-full h-24 overflow-visible"></svg>
@@ -2724,9 +2724,9 @@
           const el = document.getElementById('home-history-strip');
           if (s.length) {
             el.classList.remove('hidden');
-            document.getElementById('home-best-iq').textContent = Math.max(...s.map(x => x.iq_score)) + ' IQ';
+            document.getElementById('home-best-iq').textContent = Math.max(...s.map(x => x.iq_score)) + ' score';
             document.getElementById('home-runs-count').textContent = s.length;
-            document.getElementById('home-last-iq').textContent = s[0].iq_score + ' IQ';
+            document.getElementById('home-last-iq').textContent = s[0].iq_score+ ' score';
           } else {
             el.classList.add('hidden');
           }
@@ -2793,7 +2793,7 @@
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-sm font-black text-indigo-300 font-mono">${s.iq_score} IQ</div>
+                <div class="text-sm font-black text-indigo-300 font-mono">${s.iq_score} score</div>
                 <div class="text-[10px] font-mono text-slate-500">Bound ${bound}</div>
               </div>
             </div>
@@ -3027,7 +3027,7 @@
         document.getElementById('question-counter').textContent = `Item ${step} / ${total}`;
         document.getElementById('question-domain').textContent = `${q.domain}: ${domMeta ? domMeta.short : ''}`;
         document.getElementById('rule-tag').textContent = `#${q.pid} ${q.name}`;
-        document.getElementById('difficulty-badge').textContent = `${Math.round(100 + this.theta * 15)} ± ${sem} IQ`;
+        document.getElementById('difficulty-badge').textContent = `Experimental index estimate`;
         document.getElementById('question-prompt').textContent = q.prompt;
         document.getElementById('question-subhint').textContent = q.subhint || '';
 
@@ -3455,7 +3455,7 @@
         if (!this.lastCert) return;
         const c = this.lastCert;
         const sDelta = c.speedIqDelta >= 0 ? `+${c.speedIqDelta}` : `${c.speedIqDelta}`;
-        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (95% CI: ${c.ciLow}-${c.ciHigh}, ${c.pct}th pct) | Speed Impact: ${sDelta} IQ (${c.avgSec}s/item) | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
+        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (experimental, non-standardized) | Speed Adjustment: ${sDelta} score (${c.avgSec}s/item) | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).catch(() => {});
         }
@@ -3503,11 +3503,11 @@
 
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 72px Inter, sans-serif';
-        ctx.fillText(`${c.iq} IQ`, 84, 275);
+        ctx.fillText(`${c.iq} score`, 84, 275);
 
         ctx.fillStyle = '#34d399';
         ctx.font = 'bold 16px Inter, sans-serif';
-        ctx.fillText(`${c.tier} • Experimental, non-standardized result`, 84, 315);
+        ctx.fillText(`Experimental, non-standardized result`, 84, 315);
 
         const sDelta = c.speedIqDelta >= 0 ? `+${c.speedIqDelta}` : `${c.speedIqDelta}`;
         ctx.fillStyle = '#cbd5e1';
@@ -3578,11 +3578,11 @@
           summaryEl.innerHTML = `
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
               <div class="text-[10px] uppercase text-slate-500">Peak Score</div>
-              <div class="text-lg font-black text-emerald-400">${peak} IQ</div>
+              <div class="text-lg font-black text-emerald-400">${peak} score</div>
             </div>
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
               <div class="text-[10px] uppercase text-slate-500">Cohort Mean</div>
-              <div class="text-lg font-black text-white">${mean} IQ</div>
+              <div class="text-lg font-black text-white">${mean} score</div>
             </div>
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
               <div class="text-[10px] uppercase text-slate-500">Logged Runs</div>
