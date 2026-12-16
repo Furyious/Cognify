@@ -88,6 +88,20 @@ The script also produces descriptive paradigm-family summaries separately from i
 
 The 200-response threshold is a conservative pilot gate, not proof of adequate calibration. Family- and template-level fits are exploratory only; do not use those parameters for production scoring. Even within one template, randomized stimulus parameters may affect difficulty. More observations may be needed, especially for stable discrimination estimates. The fitted parameters must be independently reviewed, replicated, and tested for local dependence, differential item functioning, generator-version effects, and parameter drift before use in scoring.
 
+## Within-template empirical difficulty diagnostics
+
+After collecting opted-in rows, run:
+
+```bash
+python research/within_template_diagnostics.py opted-in-responses.csv --output-prefix build/cognify-within-template
+```
+
+This creates two descriptive CSVs:
+- `*-difficulty-bands.csv`: response count, unique attempts, accuracy with a Wilson 95% interval, median/p90 response time, and mean recorded generator difficulty for each template × generator-difficulty band.
+- `*-template-summary.csv`: the same overall accuracy/latency summaries plus the observed range and number of distinct generator-difficulty settings within each template.
+
+The export includes `adaptive_context_theta`, which in the current collector is the generator's recorded difficulty input (`q.difficulty`), **not** a calibrated participant ability estimate. The bands are fixed descriptive buckets (≤ -0.5, (-0.5, 0], (0, 0.5], > 0.5); they are not validated difficulty levels. These summaries can reveal sparse coverage, large observed accuracy differences, and response-time patterns worth investigating. They cannot isolate item difficulty from participant ability, adaptive assignment, repeated observations, or form composition; they do not establish causality, item equivalence, reliability, or validity. Never feed these outputs into live scoring or interpret them as IQ evidence. Do not publish participant-level exports.
+
 ## What this does not establish
 
 - No population norms, percentiles, or IQ conversion.
