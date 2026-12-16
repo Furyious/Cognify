@@ -15,3 +15,13 @@ alter table public.cognify_research_responses
 
 comment on column public.cognify_research_responses.item_template_id is
   'Versioned generator-template classification; exploratory grouping only, not evidence of item equivalence.';
+
+alter table public.cognify_research_responses
+  drop constraint if exists cognify_research_responses_item_template_family_check;
+
+alter table public.cognify_research_responses
+  add constraint cognify_research_responses_item_template_family_check
+  check (
+    item_template_id is null
+    or split_part(item_template_id, '_', 1) = item_family_id
+  );
