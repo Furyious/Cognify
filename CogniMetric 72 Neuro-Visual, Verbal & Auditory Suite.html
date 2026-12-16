@@ -248,9 +248,9 @@
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-200 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              Psychometric Leaderboard
+              Your Run Rankings
             </h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">Ranked by experimental score estimate across Quick & Full runs</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Your saved history only • experimental scores • compare matching session lengths</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button data-home-lb="all" onclick="app.setHomeLeaderboardFilter('all')" class="home-lb-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-slate-950 border-slate-800 text-slate-400 hover:text-white transition">All lengths*</button>
@@ -455,8 +455,8 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-bold text-white">Psychometric Leaderboard</h2>
-            <p id="leaderboard-mode-subtitle" class="text-xs text-slate-400">Ranked by experimental score estimate for cross-length comparison</p>
+            <h2 class="text-xl font-bold text-white">Your Run Rankings</h2>
+            <p id="leaderboard-mode-subtitle" class="text-xs text-slate-400">Personal history only • experimental scores • compare matching session lengths</p>
           </div>
           <div class="flex gap-2">
             <button id="filter-verified-btn" onclick="app.toggleVerifiedFilter()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
@@ -2513,8 +2513,8 @@
       tabSwitches: 0,
       lastBlur: 0,
       verifiedOnly: false,
-      lbLengthFilter: 'all',
-      homeLbLengthFilter: 'all',
+      lbLengthFilter: 16,
+      homeLbLengthFilter: 16,
       lastCert: null,
       supabaseClient: null,
       authUser: null,
@@ -2967,7 +2967,7 @@
           }
           const { data: results, error: resultsError } = await this.supabaseClient
             .from('assessment_results')
-            .select('attempt_id, experimental_score, accuracy_percent, average_response_seconds, created_at')
+            .select('attempt_id, experimental_score, accuracy_percent, average_response_seconds, score_model_version, created_at')
             .eq('user_id', userId)
             .in('attempt_id', ids);
           if (resultsError) throw resultsError;
@@ -2984,6 +2984,7 @@
               avg_sec: Number(result.average_response_seconds || 0),
               total_items: Number(a.item_count),
               status: 'Cloud saved',
+              score_model_version: result.score_model_version,
               date: new Date(a.started_at || result.created_at).toLocaleDateString()
             };
           }).filter(score => Number.isFinite(score.iq_score));
@@ -3056,6 +3057,7 @@
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[ch]);
         scores = Array.isArray(scores) ? scores.filter(s => s && typeof s === 'object' && !Array.isArray(s) &&
+          s.score_model_version === 'cognify-72-v2' &&
           Number.isInteger(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 300 &&
           Number.isInteger(Number(s.total_items)) && (Number(s.total_items) === 16 || Number(s.total_items) === 32) &&
           Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100 &&
@@ -3744,6 +3746,7 @@
               avg_sec: Number(avgSec),
               total_items: this.history.length,
               status: verified ? 'No focus-loss flags' : 'Flagged',
+              score_model_version: 'cognify-72-v2',
               date: new Date().toLocaleDateString()
             });
             localStorage.setItem('cm_54_scores', JSON.stringify(scores.slice(0, 50)));
@@ -3870,6 +3873,7 @@
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[ch]);
         scores = Array.isArray(scores) ? scores.filter(s => s && typeof s === 'object' && !Array.isArray(s) &&
+          s.score_model_version === 'cognify-72-v2' &&
           Number.isInteger(Number(s.iq_score)) && Number(s.iq_score) >= 0 && Number(s.iq_score) <= 300 &&
           Number.isInteger(Number(s.total_items)) && (Number(s.total_items) === 16 || Number(s.total_items) === 32) &&
           Number.isFinite(Number(s.accuracy)) && Number(s.accuracy) >= 0 && Number(s.accuracy) <= 100 &&
