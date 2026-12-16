@@ -636,7 +636,7 @@
         return {
           pid: 3, name: 'Diagonal Dot Accumulation', domain: 'D1', difficulty: b, type: 'matrix',
           prompt: 'Deduce R3C3 from diagonal fill and corner dot progression:',
-          subhint: 'Main diagonal tiles share hatched fill while corner dots increment along diagonals.',
+          subhint: 'The main diagonal is hatched; dot counts increase by one across each row and column, wrapping after four.',
           explanation: `R3C3 sits on the main diagonal (hatched) with ${t.dots} corner dots.`,
           cells: tiles.slice(0, 8).map((x, i) => this.renderMatrixTile(x, `${uid}-c${i}`)).concat([null]),
           options: choices.map((x, i) => ({ label: this.renderMatrixTile(x, `${uid}-o${i}`) })),
@@ -645,13 +645,13 @@
       },
 
       p4_visualAnalogy(b) {
-        const s = this.shuffle([3, 4, 5]);
+        const s = [3, 4, 5];
         const rot = b > 0.3 ? 135 : 90;
         const base = this.randInt(0, 3) * 45;
         const A = { sides: s[0], fill: 'hollow', spokes: [1,0,0,0], arrowDeg: base, dots: 1 };
         const B = { sides: s[1], fill: 'hatch', spokes: [1,1,0,0], arrowDeg: (base + rot) % 360, dots: 2 };
         const C = { sides: s[2], fill: 'hollow', spokes: [0,0,1,0], arrowDeg: (base + 90) % 360, dots: 1 };
-        const D = { sides: s[1], fill: 'hatch', spokes: [0,0,1,1], arrowDeg: (base + 90 + rot) % 360, dots: 2 };
+        const D = { sides: s[2] + 1, fill: 'hatch', spokes: [0,0,1,1], arrowDeg: (base + 90 + rot) % 360, dots: 2 };
         const choices = this.shuffle([
           { tile: D, ok: true },
           { tile: { ...D, fill: 'hollow' }, ok: false },
@@ -663,7 +663,7 @@
           pid: 4, name: '2×2 Visual Analogy', domain: 'D1', difficulty: b, type: 'stimulus',
           prompt: 'A transforms into B as C transforms into ?:',
           subhint: 'Track fill shift (hollow → hatch), +1 spoke, +1 dot, and marker rotation delta.',
-          explanation: `Rule shifts fill to hatch, adds 1 spoke & 1 dot, and rotates marker +${rot}°.`,
+          explanation: `Rule advances the polygon by one side, changes fill to hatch, adds 1 spoke & 1 dot, and rotates marker +${rot}°.`,
           targetSvg: `<div class="flex items-center gap-2 sm:gap-3 bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3">
             <div class="text-center">${this.renderMatrixTile(A, `${uid}-a`)}<span class="text-[10px] font-mono text-slate-500">A</span></div>
             <span class="text-slate-500 font-bold">→</span>
