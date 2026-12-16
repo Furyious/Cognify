@@ -2898,7 +2898,7 @@
               const canonicalize = value => {
                 if (typeof value === 'string') {
                   // Remove ephemeral SVG IDs generated from Date.now(); they are not item content.
-                  return value.replace(/\\bp(\\d+)-\\d+/g, 'p$1-UID');
+                  return value.replace(/\bp(\d+)-\d+/g, 'p$1-UID');
                 }
                 if (Array.isArray(value)) return value.map(canonicalize);
                 if (value && typeof value === 'object') {
