@@ -38,6 +38,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-iterations", type=int, default=300)
     parser.add_argument("--tolerance", type=float, default=1e-4)
     parser.add_argument("--quadrature-points", type=int, default=41)
+    parser.add_argument("--group-by", choices=("variant", "family"), default="variant",
+                        help="variant is strict exact-item calibration; family is exploratory only and must never feed production scoring")
     return parser.parse_args()
 
 
@@ -45,7 +47,7 @@ def logistic_probability(theta: np.ndarray, a: float, b: float) -> np.ndarray:
     return np.clip(expit(D * a * (theta - b)), 1e-9, 1 - 1e-9)
 
 
-def load_response_matrix(path: Path) -> tuple[pd.DataFrame, list[str], np.ndarray]:
+def load_response_matrix(path: Path, group_by: str = "variant") -> tuple[pd.DataFrame, list[str], np.ndarray]:
     data = pd.read_csv(path, dtype={"attempt_id": str, "item_family_id": str, "item_variant_id": str})
     required = {"attempt_id", "item_family_id", "item_variant_id", "is_correct"}
     missing = required - set(data.columns)
@@ -62,11 +64,20 @@ def load_response_matrix(path: Path) -> tuple[pd.DataFrame, list[str], np.ndarra
     data["is_correct"] = truth.astype(float)
     if data.duplicated(["attempt_id", "item_variant_id"]).any():
         raise ValueError("Duplicate attempt_id + item_variant_id rows found.")
-    # Keep exact generated variants separate; never pool merely because they share a paradigm.
-    matrix = data.pivot(index="attempt_id", columns="item_variant_id", values="is_correct")
-    family_counts = data.groupby("item_variant_id")["item_family_id"].nunique()
-    if (family_counts.gt(1).any()):
-        raise ValueError("A generated variant ID maps to more than one paradigm family.")
+    # Exact-variant mode is the only mode that can produce candidate item parameters.
+    # Family mode is exploratory because generated variants may differ in difficulty.
+    if group_by == "variant":
+        key = "item_variant_id"
+        family_counts = data.groupby(key)["item_family_id"].nunique()
+        if family_counts.gt(1).any():
+            raise ValueError("A generated variant ID maps to more than one paradigm family.")
+    elif group_by == "family":
+        key = "item_family_id"
+    else:
+        raise ValueError("group_by must be 'variant' or 'family'.")
+    if data.duplicated(["attempt_id", key]).any():
+        raise ValueError(f"Duplicate attempt_id + {key} rows found.")
+    matrix = data.pivot(index="attempt_id", columns=key, values="is_correct")
     return data, list(matrix.columns), matrix.to_numpy(dtype=float)
 
 
@@ -207,16 +218,27 @@ def main() -> int:
     args = parse_args()
     if args.min_responses < MIN_RESPONSES:
         raise ValueError(f"--min-responses cannot be below the research pilot gate of {MIN_RESPONSES}.")
-    data, item_ids, matrix = load_response_matrix(args.input_csv)
+    data, item_ids, matrix = load_response_matrix(args.input_csv, args.group_by)
     parameters, diagnostics = calibrate(
         matrix, item_ids, args.min_responses, args.max_iterations,
         args.tolerance, args.quadrature_points
     )
     family_map = data.drop_duplicates("item_variant_id").set_index("item_variant_id")["item_family_id"].to_dict()
-    for row in parameters:
-        row["item_family_id"] = family_map[row["item_variant_id"]]
-    for row in diagnostics:
-        row["item_family_id"] = family_map.get(row["item_variant_id"])
+    if args.group_by == "family":
+        for row in parameters:
+            row["item_family_id"] = row.pop("item_variant_id")
+            row["calibration_status"] = "exploratory_family_only_not_production"
+            row["parameter_level"] = "family"
+        for row in diagnostics:
+            row["item_family_id"] = row.pop("item_variant_id")
+            row["parameter_level"] = "family_exploratory"
+    else:
+        for row in parameters:
+            row["item_family_id"] = family_map[row["item_variant_id"]]
+            row["parameter_level"] = "exact_variant_candidate"
+        for row in diagnostics:
+            row["item_family_id"] = family_map.get(row["item_variant_id"])
+            row["parameter_level"] = "exact_variant"
 
     prefix = args.output_prefix
     prefix.parent.mkdir(parents=True, exist_ok=True)
@@ -236,16 +258,20 @@ def main() -> int:
     with prefix.with_name(prefix.name + "-parameters.json").open("w", encoding="utf-8") as handle:
         json.dump({
             "model": MODEL,
+            "group_by": args.group_by,
+            "production_eligible": False,
             "scale": "latent_theta_not_IQ",
             "method": "2PL marginal maximum likelihood via EM",
             "prior": "standard_normal",
             "discrimination_constant_D": D,
             "min_responses_per_variant": args.min_responses,
             "parameters": parameters,
-            "warning": "Do not convert theta to IQ or percentiles without independent population norming and validation."
+            "warning": ("Family-level fits are exploratory and must not be treated as item parameters. " if args.group_by == "family" else "") + "Do not convert theta to IQ or percentiles without independent population norming and validation."
         }, handle, indent=2)
     print(json.dumps({
         "model": MODEL,
+        "group_by": args.group_by,
+        "production_eligible": False,
         "attempts": int(data["attempt_id"].nunique()),
         "response_rows": int(len(data)),
         "unique_variants": int(data["item_variant_id"].nunique()),
