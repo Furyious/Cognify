@@ -3406,9 +3406,12 @@
 
         const name = document.getElementById('player-name-input').value.trim() || 'Candidate';
         const accTotal = Math.round((this.history.filter(h => h.ok).length / Math.max(1, this.history.length)) * 100);
-        const completed = !this.drillDomain && this.history.length === this.targetLength;
+        const completed = this.history.length === this.targetLength;
+        const ranked = completed && !this.drillDomain;
         if (!completed) {
           document.getElementById('result-classification').textContent += ' • Incomplete / unranked session';
+        } else if (this.drillDomain) {
+          document.getElementById('result-classification').textContent += ' • Completed domain sprint / unranked';
         }
         this.lastCert = {
           name,
@@ -3416,6 +3419,7 @@
           tier,
           verified,
           completed,
+          ranked,
           id: this.sessionId.toUpperCase(),
           items: this.history.length,
           acc: accTotal,
@@ -3456,7 +3460,7 @@
       copyResultSummary() {
         if (!this.lastCert) return;
         const c = this.lastCert;
-        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (experimental, non-standardized) | ${c.completed ? 'Completed' : 'INCOMPLETE / NOT RANKED'} | Response Pace: ${c.avgSec}s/item | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
+        const text = `CogniMetric 72 Assessment | ${c.name}: ${c.iq} experimental score (experimental, non-standardized) | ${!c.completed ? 'INCOMPLETE / NOT RANKED' : c.ranked ? 'Completed / leaderboard eligible' : 'Completed / unranked sprint'} | Response Pace: ${c.avgSec}s/item | Accuracy: ${c.acc}% (${c.items} Qs) | ${c.verified ? 'No focus-loss flags' : 'Flagged'}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).catch(() => {});
         }
@@ -3518,7 +3522,7 @@
 
         ctx.fillStyle = '#64748b';
         ctx.font = '12px Inter, sans-serif';
-        ctx.fillText(c.completed ? 'Completed assessment • Experimental, non-standardized result' : 'INCOMPLETE SESSION • NOT RANKED', 54, 460);
+        ctx.fillText(!c.completed ? 'INCOMPLETE SESSION • NOT RANKED' : c.ranked ? 'COMPLETED ASSESSMENT • EXPERIMENTAL RESULT' : 'COMPLETED DOMAIN SPRINT • UNRANKED', 54, 460);
         ctx.fillText(`Experimental reasoning score • Issued ${new Date().toLocaleDateString()}`, 54, 482);
 
         const link = document.createElement('a');
