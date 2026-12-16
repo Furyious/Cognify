@@ -3299,8 +3299,8 @@
         const timeoutCount = this.history.filter(h => h.timedOut).length;
         const verified = !this.drillDomain && this.tabSwitches === 0;
 
-        const rawTheta = this.history.reduce((acc, h) => acc + h.baseStep, 0);
-        const adjTheta = Math.max(-2.4, Math.min(2.8, rawTheta));
+        // Use the same bounded ability estimate that drove adaptive item selection.
+        const adjTheta = Math.max(-2.4, Math.min(2.8, this.theta));
         const iq = Math.round(100 + adjTheta * 15);
         const z = (iq - 100) / 15;
         const elapsed = Math.max(1, Math.round((this.clockNow() - this.startTime) / 1000));
