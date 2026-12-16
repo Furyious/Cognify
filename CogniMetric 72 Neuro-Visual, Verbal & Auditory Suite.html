@@ -3555,14 +3555,20 @@
           scores = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
         } catch (e) {}
 
+        // Local browser records are user-editable and must never be trusted as HTML.
+        const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[ch]);
+        scores = scores.filter(s => s && typeof s === 'object' &&
+          Number.isFinite(Number(s.iq_score)) &&
+          Number.isFinite(Number(s.total_items)) &&
+          Number(s.total_items) > 0);
         if (this.verifiedOnly) scores = scores.filter(s => s.status === 'No focus-loss flags' || s.status === 'Verified');
         if (this.lbLengthFilter !== 'all') {
           scores = scores.filter(s => Number(s.total_items || 16) === Number(this.lbLengthFilter));
         }
 
-        const ranked = [...scores].sort((a, b) => {
-          return b.iq_score - a.iq_score;
-        });
+        const ranked = [...scores].sort((a, b) => Number(b.iq_score) - Number(a.iq_score));
 
         const summaryEl = document.getElementById('leaderboard-summary');
         const trendCard = document.getElementById('history-trend-card');
@@ -3618,7 +3624,7 @@
                 <div class="flex items-center gap-3 min-w-0">
                   <span class="w-6 text-xs font-mono font-bold text-slate-500">#${idx + 1}</span>
                   <div class="min-w-0">
-                    <div class="text-sm font-bold text-white truncate">${s.name}</div>
+                    <div class="text-sm font-bold text-white truncate">${safeText(s.name)}</div>
                     <div class="text-[11px] text-slate-400 flex flex-wrap gap-2">
                       <span>${Number(s.total_items) === 32 ? 'Full 15m' : Number(s.total_items) === 16 ? 'Quick 8m' : `${s.total_items || 16} Qs`}</span>
                       <span>•</span>
@@ -3626,13 +3632,13 @@
                       <span>•</span>
                       <span>${s.avg_speed_mult ? `${s.avg_speed_mult.toFixed(2)}× spd` : `${s.duration_sec}s`}</span>
                       <span>•</span>
-                      <span class="${s.status === 'Verified' ? 'text-emerald-400' : 'text-amber-400'}">${s.status}</span>
+                      <span class="${s.status === 'Verified' ? 'text-emerald-400' : 'text-amber-400'}">${safeText(s.status)}</span>
                     </div>
                   </div>
                 </div>
                 <div class="text-right shrink-0">
-                  <div class="text-base font-black text-indigo-300 font-mono">${s.iq_score} score</div>
-                  <div class="text-[10px] font-mono text-slate-400">${s.total_items} items • ${s.date}</div>
+                  <div class="text-base font-black text-indigo-300 font-mono">${safeText(Number(s.iq_score))} score</div>
+                  <div class="text-[10px] font-mono text-slate-400">${safeText(Number(s.total_items))} items • ${safeText(s.date)}</div>
                 </div>
               </div>
             `;
