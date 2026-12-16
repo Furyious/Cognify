@@ -2518,6 +2518,7 @@
       supabaseClient: null,
       authUser: null,
       cloudUserId: null,
+      cloudScores: [],
       cloudAttemptId: null,
       cloudAttemptPromise: null,
       corsiUserSeq: [],
@@ -2748,11 +2749,16 @@
           const { data, error } = await this.supabaseClient.auth.getSession();
           if (error) throw error;
           this.authUser = data.session ? data.session.user : null;
+          this.cloudUserId = this.authUser ? this.authUser.id : null;
           this.updateAccountButton();
+          if (this.cloudUserId) this.loadCloudScores();
           this.supabaseClient.auth.onAuthStateChange((_event, session) => {
             this.authUser = session ? session.user : null;
+            this.cloudUserId = this.authUser ? this.authUser.id : null;
             this.updateAccountButton();
             this.updateAccountModal();
+            if (this.cloudUserId) this.loadCloudScores();
+            else { this.cloudScores = []; this.refreshStrip(); }
           });
         } catch (error) {
           this.setAccountMessage('Account connection unavailable. Your test can still run locally.');
@@ -2818,9 +2824,9 @@
             : await this.supabaseClient.auth.signInWithPassword({ email, password });
           if (result.error) throw result.error;
           if (mode === 'signup' && !result.data.session) {
-            this.setAccountMessage('Check your email and confirm your address before signing in.');
+            this.setAccountMessage('Account created. You can now sign in.');
           } else {
-            this.setAccountMessage(mode === 'signup' ? 'Account created.' : 'Signed in. Your future results will sync.');
+            this.setAccountMessage(mode === 'signup' ? 'Account created.' : 'Signed in. Your results will sync.');
             this.updateAccountModal();
           }
         } catch (error) {
@@ -2934,9 +2940,75 @@
         this.playTone(540, 0.05, 'sine', 0.035);
       },
 
-      refreshStrip() {
+      async loadCloudScores() {
+        if (!this.supabaseClient || !this.cloudUserId) return;
+        try {
+          const userId = this.cloudUserId;
+          const { data: attempts, error: attemptsError } = await this.supabaseClient
+            .from('assessment_attempts')
+            .select('id, session_id, assessment_mode, item_count, status, duration_seconds, started_at')
+            .eq('user_id', userId)
+            .eq('status', 'completed')
+            .in('assessment_mode', ['quick', 'full'])
+            .order('started_at', { ascending: false })
+            .limit(50);
+          if (attemptsError) throw attemptsError;
+          const ids = (attempts || []).map(a => a.id);
+          if (!ids.length) {
+            this.cloudScores = [];
+            this.refreshStrip();
+            return;
+          }
+          const { data: results, error: resultsError } = await this.supabaseClient
+            .from('assessment_results')
+            .select('attempt_id, experimental_score, accuracy_percent, average_response_seconds, created_at')
+            .eq('user_id', userId)
+            .in('attempt_id', ids);
+          if (resultsError) throw resultsError;
+          const byAttempt = new Map((results || []).map(result => [result.attempt_id, result]));
+          const displayName = this.authUser && this.authUser.user_metadata
+            ? (this.authUser.user_metadata.display_name || this.authUser.user_metadata.name || 'Your assessment')
+            : 'Your assessment';
+          this.cloudScores = (attempts || []).filter(a => byAttempt.has(a.id)).map(a => {
+            const result = byAttempt.get(a.id);
+            return {
+              id: a.session_id || a.id,
+              name: displayName,
+              iq_score: Number(result.experimental_score),
+              accuracy: Number(result.accuracy_percent),
+              duration_sec: Number(a.duration_seconds || 0),
+              avg_sec: Number(result.average_response_seconds || 0),
+              total_items: Number(a.item_count),
+              status: 'Cloud saved',
+              date: new Date(a.started_at || result.created_at).toLocaleDateString()
+            };
+          }).filter(score => Number.isFinite(score.iq_score));
+          this.refreshStrip();
+          const historyView = document.getElementById('view-leaderboard');
+          if (historyView && !historyView.classList.contains('hidden')) this.showLeaderboard();
+        } catch (error) {
+          console.error('Cognify history sync failed:', error);
+        }
+      },
+
+      getCombinedScores() {
+        let localScores = [];
         try {
           const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
+          localScores = Array.isArray(stored) ? stored : [];
+        } catch (e) {}
+        const combined = new Map();
+        this.cloudScores.forEach(score => combined.set(String(score.id), score));
+        localScores.forEach(score => {
+          const key = score && score.id ? String(score.id) : '';
+          if (!key || !combined.has(key)) combined.set(key || 'local-' + combined.size, score);
+        });
+        return Array.from(combined.values());
+      },
+
+      refreshStrip() {
+        try {
+          const stored = this.getCombinedScores();
           const s = Array.isArray(stored) ? stored.filter(x => x && typeof x === 'object' && !Array.isArray(x) &&
             Number.isInteger(Number(x.iq_score)) && Number(x.iq_score) >= 0 && Number(x.iq_score) <= 300 &&
             Number.isInteger(Number(x.total_items)) && (Number(x.total_items) === 16 || Number(x.total_items) === 32) &&
@@ -2975,8 +3047,7 @@
         if (!listEl) return;
         let scores = [];
         try {
-          const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
-          scores = Array.isArray(stored) ? stored : [];
+          scores = this.getCombinedScores();
         } catch (e) {}
 
         // Treat browser storage as untrusted: users can edit it through DevTools.
@@ -3780,8 +3851,7 @@
       showLeaderboard() {
         let scores = [];
         try {
-          const stored = JSON.parse(localStorage.getItem('cm_54_scores') || '[]');
-          scores = Array.isArray(stored) ? stored : [];
+          scores = this.getCombinedScores();
         } catch (e) {}
 
         // Local browser records are user-editable and must never be trusted as HTML.
