@@ -2650,7 +2650,7 @@
 
       handleAudioPadTap(idx) {
         const q = this.current;
-        if (!q || this.audioPlaying || this.corsiUserSeq.length >= q.sequence.length) return;
+        if (!this.active || this.itemSubmitted || !q || this.audioPlaying || this.corsiUserSeq.length >= q.sequence.length) return;
         this.playTone(Paradigm54Engine.NOTE_FREQS[idx], 0.25, 'triangle', 0.085);
         this.corsiUserSeq.push(idx);
         this.renderAudioSpanPads(-1);
@@ -2663,7 +2663,7 @@
       },
 
       resetAudioSpanInput() {
-        if (this.audioPlaying) return;
+        if (!this.active || this.itemSubmitted || this.audioPlaying) return;
         this.corsiUserSeq = [];
         this.selected = null;
         document.getElementById('next-btn').disabled = true;
@@ -2677,7 +2677,7 @@
         window.addEventListener('blur', () => this.flagFocus());
         document.addEventListener('contextmenu', e => { if (this.active) e.preventDefault(); });
         document.addEventListener('keydown', e => {
-          if (!this.active || !this.current) return;
+          if (!this.active || !this.current || this.itemSubmitted) return;
           if (['1','2','3','4'].includes(e.key) && this.current.options) {
             const idx = Number(e.key) - 1;
             if (idx < this.current.options.length) {
@@ -2999,13 +2999,14 @@
       },
 
       handleItemTimeout() {
-        if (!this.active || !this.current) return;
+        if (!this.active || !this.current || this.itemSubmitted) return;
         this.playTone(190, 0.22, 'sawtooth', 0.06);
         this.lastTimedOut = true;
         this.submitCurrentItem(true);
       },
 
       toggleFlag() {
+        if (!this.active || this.itemSubmitted) return;
         this.flagged = !this.flagged;
         this.playTone(500, 0.05, 'sine', 0.035);
         document.getElementById('flag-btn').className = `shrink-0 px-2.5 py-1 rounded-lg border text-xs transition ${
@@ -3192,7 +3193,7 @@
 
       handleCorsiTap(idx) {
         const q = this.current;
-        if (!q || this.corsiPlaying || this.corsiUserSeq.includes(idx)) return;
+        if (!this.active || this.itemSubmitted || !q || this.corsiPlaying || this.corsiUserSeq.includes(idx)) return;
         this.playTone(460 + idx * 45, 0.08, 'triangle', 0.05);
         this.corsiUserSeq.push(idx);
         this.renderCorsiGrid(-1);
@@ -3205,7 +3206,7 @@
       },
 
       resetCorsiInput() {
-        if (this.corsiPlaying) return;
+        if (!this.active || this.itemSubmitted || this.corsiPlaying) return;
         this.corsiUserSeq = [];
         this.selected = null;
         document.getElementById('next-btn').disabled = true;
