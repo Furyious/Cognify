@@ -2496,8 +2496,8 @@
           20: 'corsi_reverse_len' + length,
           21: difficulty > 0.5 ? 'flash_grid_cells6' : 'flash_grid_cells5',
           55: question.explanation.startsWith('Universal negative syllogism') ? 'syllogism_celarent' : 'syllogism_ferio',
-          57: question.targetSvg.includes('EPHEMERAL') ? 'verbal_analogy_antonym' :
-            question.targetSvg.includes('AXIOM') ? 'verbal_analogy_derivation' : 'verbal_analogy_agent_domain',
+          57: question.explanation.startsWith('Antonym relationship') ? 'verbal_analogy_antonym' :
+            question.explanation.startsWith('Deductive derivation') ? 'verbal_analogy_derivation' : 'verbal_analogy_agent_domain',
           64: 'auditory_forward_len' + length,
           65: 'auditory_reverse_len' + length,
           66: question.explanation.startsWith('C4 → E4') ? 'pitch_contour_arch' :
