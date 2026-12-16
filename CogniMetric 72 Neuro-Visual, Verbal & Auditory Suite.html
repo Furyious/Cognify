@@ -2906,7 +2906,7 @@
               average_response_seconds: Number(result.avgSec),
               domain_scores: result.domScores.map(d => ({ domain: d.id, name: d.name, accuracy: d.acc, item_count: d.count })),
               responses,
-              score_model_version: 'cognify-72-v1'
+              score_model_version: 'cognify-72-v2'
             });
           if (resultError) throw resultError;
           await this.loadCloudScores();
@@ -3540,7 +3540,17 @@
         const ok = timedOut ? false : (q.type === 'corsi' || q.type === 'audio_span') ? this.selected === 0 : this.selected === q.answer;
         const ms = timedOut ? this.itemBudgetSec * 1000 : elapsedMs;
         const secUsed = Math.min(this.itemBudgetSec, Math.max(0.5, ms / 1000));
-        const p = 0.25 + 0.75 / (1 + Math.exp(-(this.theta - q.difficulty)));
+        // Guessing probability depends on the response format. Exact sequence-recall
+        // tasks are not four-choice questions and must not receive a 25% chance floor.
+        const chanceLevel = q.type === 'corsi'
+          ? Math.pow(1 / 9, Array.isArray(q.sequence) ? q.sequence.length : 1)
+          : q.type === 'audio_span'
+            ? Math.pow(1 / 5, Array.isArray(q.sequence) ? q.sequence.length : 1)
+            : Array.isArray(q.options) && q.options.length > 1
+              ? 1 / q.options.length
+              : 0;
+        const logisticAbility = 1 / (1 + Math.exp(-(this.theta - q.difficulty)));
+        const p = chanceLevel + (1 - chanceLevel) * logisticAbility;
         const baseStep = 0.45 * ((ok ? 1 : 0) - p);
         // Response time is recorded as descriptive pace data, not an ability-score multiplier.
 
