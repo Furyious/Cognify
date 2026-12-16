@@ -1592,9 +1592,11 @@
 
       p42_mazePort(b) {
         const openPort = ['P1', 'P2', 'P3', 'P4'][this.randInt(0, 3)];
+        const portAngles = { P1: -90, P2: 0, P3: 90, P4: 180 };
+        const gapRotation = portAngles[openPort] - 350;
         const svg = `<svg viewBox="0 0 110 110" class="w-32 h-32 mx-auto bg-slate-950 rounded-xl border border-slate-800">
-          <circle cx="55" cy="55" r="42" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="${openPort === 'P1' ? '55 14' : openPort === 'P2' ? '120 14' : '264'}" />
-          <circle cx="55" cy="55" r="24" fill="none" stroke="#818cf8" stroke-width="3" stroke-dasharray="135 16" transform="rotate(${openPort === 'P1' ? 250 : openPort === 'P2' ? 340 : openPort === 'P3' ? 70 : 160} 55 55)"/>
+          <circle cx="55" cy="55" r="42" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="250 14" transform="rotate(${gapRotation} 55 55)" />
+          <circle cx="55" cy="55" r="24" fill="none" stroke="#818cf8" stroke-width="3" stroke-dasharray="143 8" transform="rotate(${gapRotation} 55 55)"/>
           <circle cx="55" cy="55" r="8" fill="#34d399"/>
           <text x="55" y="10" fill="#fbbf24" font-size="9" font-weight="bold" text-anchor="middle">P1</text>
           <text x="102" y="58" fill="#fbbf24" font-size="9" font-weight="bold" text-anchor="middle">P2</text>
