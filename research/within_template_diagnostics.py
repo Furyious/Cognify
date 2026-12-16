@@ -38,6 +38,9 @@ def build_diagnostics(data: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
         raise ValueError("No classified response rows were found.")
     if not frame["item_template_id"].astype(str).str.match(r"^p[1-9][0-9]?_[a-z0-9_]+_v1$").all():
         raise ValueError("Invalid or unclassified item_template_id values found.")
+    template_families = frame["item_template_id"].astype(str).str.split("_", n=1).str[0]
+    if not template_families.eq(frame["item_family_id"].astype(str)).all():
+        raise ValueError("An item_template_id does not match its item_family_id.")
     if (frame.groupby("item_template_id")["item_family_id"].nunique() > 1).any():
         raise ValueError("A template ID maps to more than one paradigm family.")
     truth = frame["is_correct"].astype(str).str.lower().map(
@@ -84,7 +87,7 @@ def build_diagnostics(data: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
                 if group["generator_difficulty"].notna().any() else None,
             "interpretation": "descriptive_only_not_calibrated",
         })
-    by_band = pd.DataFrame(rows).sort_values(keys).reset_index(drop=True)
+    by_band = pd.DataFrame(rows).sort_values(["item_family_id", "item_template_id", "generator_difficulty_band"]).reset_index(drop=True)
 
     template_rows = []
     for (family, template), group in frame.groupby(["item_family_id", "item_template_id"]):
