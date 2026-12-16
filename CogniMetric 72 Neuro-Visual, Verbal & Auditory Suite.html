@@ -2973,6 +2973,7 @@
       },
 
       nextItem() {
+        this.itemSubmitted = false;
         clearTimeout(this.flashTimeout);
         const step = this.history.length;
         const pid = this.pickAdaptiveNextPid();
@@ -3208,7 +3209,10 @@
       },
 
       submitCurrentItem(timedOut = false) {
+        if (!this.active || !this.current || this.itemSubmitted) return;
         if (!timedOut && this.selected === null) return;
+        // Lock synchronously before scoring so Enter, clicks, or timeout cannot score twice.
+        this.itemSubmitted = true;
         clearTimeout(this.flashTimeout);
         const q = this.current;
         const ok = timedOut ? false : (q.type === 'corsi' || q.type === 'audio_span') ? this.selected === 0 : this.selected === q.answer;
