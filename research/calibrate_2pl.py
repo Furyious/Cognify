@@ -64,9 +64,9 @@ def load_response_matrix(path: Path) -> tuple[pd.DataFrame, list[str], np.ndarra
         raise ValueError("Duplicate attempt_id + item_variant_id rows found.")
     # Keep exact generated variants separate; never pool merely because they share a paradigm.
     matrix = data.pivot(index="attempt_id", columns="item_variant_id", values="is_correct")
-    families = data.drop_duplicates("item_variant_id").set_index("item_variant_id")["item_family_id"]
-    if (families.index.to_series().map(families).isna()).any():
-        raise ValueError("Every generated variant must map to a paradigm family.")
+    family_counts = data.groupby("item_variant_id")["item_family_id"].nunique()
+    if (family_counts.gt(1).any()):
+        raise ValueError("A generated variant ID maps to more than one paradigm family.")
     return data, list(matrix.columns), matrix.to_numpy(dtype=float)
 
 
