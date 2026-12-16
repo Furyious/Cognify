@@ -2941,8 +2941,10 @@
         this.drillDomain = drillDomain;
         this.targetLength = drillDomain ? 9 : this.sessionLength;
         const uuid = window.crypto && typeof window.crypto.randomUUID === 'function'
-          ? window.crypto.randomUUID().slice(0, 8)
-          : Math.random().toString(36).slice(2, 10);
+          ? window.crypto.randomUUID()
+          : window.crypto && typeof window.crypto.getRandomValues === 'function'
+            ? Array.from(window.crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+            : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
         this.sessionId = 'cm-' + uuid;
         this.history = [];
         this.usedPids = new Set();
