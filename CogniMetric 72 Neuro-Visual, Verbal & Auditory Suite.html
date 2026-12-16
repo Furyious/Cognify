@@ -3216,6 +3216,7 @@
 
       submitCurrentItem(timedOut = false) {
         if (!this.active || !this.current || this.itemSubmitted) return;
+        const q = this.current;
         const elapsedMs = Math.max(0, this.clockNow() - this.itemStart);
         // Enforce the deadline at submission time too; background-tab timer throttling
         // must not allow an answer submitted after the deadline to count.
@@ -3227,7 +3228,6 @@
         // Lock synchronously before scoring so Enter, clicks, or timeout cannot score twice.
         this.itemSubmitted = true;
         clearTimeout(this.flashTimeout);
-        const q = this.current;
         const ok = timedOut ? false : (q.type === 'corsi' || q.type === 'audio_span') ? this.selected === 0 : this.selected === q.answer;
         const ms = timedOut ? this.itemBudgetSec * 1000 : elapsedMs;
         const secUsed = Math.min(this.itemBudgetSec, Math.max(0.5, ms / 1000));
